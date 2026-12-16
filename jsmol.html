@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
     <title>JSmol 3D Viewer - 123haiku</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111114'/%3E%3Cpolygon points='16,6 25,11 25,21 16,26 7,21 7,11' fill='none' stroke='%23fafafa' stroke-width='2.2'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="style.css?v=5">
@@ -177,6 +178,20 @@
                             var activeController = null;
                             var isBusy = false;
                             var structureCache = new Map();
+                            var MAX_CACHE_ENTRIES = 12;
+                            var MAX_CACHE_BYTES = 2 * 1024 * 1024;
+                            var FETCH_TIMEOUT_MS = 15000;
+
+                            function cacheSet(key, value) {
+                                var size = typeof value === "string" ? value.length : (value && value.text ? value.text.length : 0);
+                                if (size > MAX_CACHE_BYTES) return;
+                                if (structureCache.has(key)) structureCache.delete(key);
+                                while (structureCache.size >= MAX_CACHE_ENTRIES) {
+                                    var oldestKey = structureCache.keys().next().value;
+                                    structureCache.delete(oldestKey);
+                                }
+                                structureCache.set(key, value);
+                            }
 
                             var PRESETS = {
                                 "Aspirin": { type: "pubchem", query: "aspirin" },
@@ -202,7 +217,7 @@
                                 use: "HTML5",
                                 j2sPath: "j2s",
                                 disableInitialConsole: true,
-                                script: "background [x09090b]; " + LIGHTING_SCRIPT,
+                                script: "set allowEmbeddedScripts false; background [x09090b]; " + LIGHTING_SCRIPT,
                                 readyFunction: function () {
                                     loadPreset("Water");
                                 }
@@ -237,8 +252,40 @@
                                 }
                             }
 
+                            async function fetchWithTimeout(url, parentSignal) {
+                                var timeoutController = new AbortController();
+                                var timedOut = false;
+                                var onParentAbort = function () { timeoutController.abort(); };
+                                if (parentSignal) {
+                                    if (parentSignal.aborted) {
+                                        var abortErr = new Error("Aborted");
+                                        abortErr.name = "AbortError";
+                                        throw abortErr;
+                                    }
+                                    parentSignal.addEventListener("abort", onParentAbort, { once: true });
+                                }
+                                var timer = setTimeout(function () {
+                                    timedOut = true;
+                                    timeoutController.abort();
+                                }, FETCH_TIMEOUT_MS);
+
+                                try {
+                                    return await fetch(url, { signal: timeoutController.signal });
+                                } catch (err) {
+                                    if (timedOut) {
+                                        var tErr = new Error("Request timed out");
+                                        tErr.isTimeout = true;
+                                        throw tErr;
+                                    }
+                                    throw err;
+                                } finally {
+                                    clearTimeout(timer);
+                                    if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
+                                }
+                            }
+
                             async function fetchText(url, signal) {
-                                var res = await fetch(url, { signal: signal });
+                                var res = await fetchWithTimeout(url, signal);
                                 if (!res.ok) {
                                     var err = new Error("HTTP " + res.status);
                                     err.status = res.status;
@@ -251,10 +298,21 @@
                                 return text;
                             }
 
+                            function makeDelimiter() {
+                                if (window.crypto && typeof window.crypto.randomUUID === "function") {
+                                    return "jmol_data_" + window.crypto.randomUUID().replace(/-/g, "");
+                                }
+                                return "jmol_data_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+                            }
+
                             function loadInlineData(dataText, styleScript) {
-                                var cleanData = dataText.replace(/\r\n/g, "\n").trim();
+                                var delimiter = makeDelimiter();
+                                var cleanData = dataText
+                                    .replace(/\r\n/g, "\n")
+                                    .split(delimiter).join("")
+                                    .trim();
                                 var spinCmd = isSpinning ? "spin on;" : "spin off;";
-                                var script = 'load DATA "jmol_inline_data"\n' + cleanData + '\nend "jmol_inline_data"; background [x09090b]; ' + styleScript + " " + spinCmd;
+                                var script = 'set allowEmbeddedScripts false; load DATA "' + delimiter + '"\n' + cleanData + '\nend "' + delimiter + '"; background [x09090b]; ' + styleScript + " " + spinCmd;
                                 Jmol.script(myJmol, script);
                                 updateSpinButton();
                             }
@@ -289,7 +347,7 @@
                                         try {
                                             var pdbText = await fetchText(pdbUrls[i], controller.signal);
                                             if (activeController !== controller) return;
-                                            structureCache.set(pdbCacheKey, pdbText);
+                                            cacheSet(pdbCacheKey, pdbText);
                                             loadInlineData(pdbText, DEFAULT_PROTEIN_STYLE);
                                             setActiveInGroup(".style-btn", "cartoon", "data-style");
                                             setStatus("Loaded PDB: " + pdbCode, "#22c55e");
@@ -313,7 +371,7 @@
                                 var checkUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(query) + "/cids/JSON";
 
                                 try {
-                                    var res = await fetch(checkUrl, { signal: controller.signal });
+                                    var res = await fetchWithTimeout(checkUrl, controller.signal);
                                     if (activeController !== controller) return;
                                     if (!res.ok) {
                                         setStatus('Compound "' + query + '" not found in PubChem.', "#ef4444");
@@ -345,7 +403,7 @@
 
                                     if (activeController !== controller) return;
                                     var label = "Loaded: " + query + " (CID: " + cid + ", " + dimLabel + ")";
-                                    structureCache.set(pubchemCacheKey, { text: sdfText, label: label });
+                                    cacheSet(pubchemCacheKey, { text: sdfText, label: label });
                                     loadInlineData(sdfText, DEFAULT_SMALL_MOL_STYLE);
                                     setActiveInGroup(".style-btn", "ballstick", "data-style");
                                     setStatus(label, "#22c55e");
@@ -385,7 +443,7 @@
                                 try {
                                     var text = await fetchText(url, controller.signal);
                                     if (activeController !== controller) return;
-                                    structureCache.set(cacheKey, text);
+                                    cacheSet(cacheKey, text);
                                     loadInlineData(text, styleScript);
                                     setActiveInGroup(".style-btn", defaultStyleKey, "data-style");
                                     setActiveInGroup(".color-btn", "cpk", "data-color");

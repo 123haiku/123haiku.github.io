@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111114'/%3E%3Cpolygon points='16,6 25,11 25,21 16,26 7,21 7,11' fill='none' stroke='%23fafafa' stroke-width='2.2'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="style.css?v=5">
     <title>123haiku</title>
@@ -448,14 +449,32 @@
             saveBtn.className = "save-btn";
             saveBtn.textContent = "Save";
             saveBtn.addEventListener("click", () => {
-                window.location.href = v.download_url.startsWith("http")
-                    ? v.download_url
-                    : API_BASE + v.download_url;
+                try {
+                    const target = new URL(v.download_url, API_BASE);
+                    if (target.origin !== API_BASE || target.protocol !== "https:") {
+                        throw new Error("Blocked untrusted download origin");
+                    }
+                    window.location.href = target.href;
+                } catch (e) {
+                    const status = document.getElementById("dl-status");
+                    if (status) {
+                        status.innerText = "Blocked invalid download URL.";
+                        status.style.color = "#ef4444";
+                    }
+                }
             });
 
             li.appendChild(infoDiv);
             li.appendChild(saveBtn);
             return li;
+        }
+
+        function setListMessage(listEl, text, color) {
+            listEl.replaceChildren();
+            const li = document.createElement("li");
+            li.style.cssText = `color: ${color}; font-size: 13px; padding: 10px 0;`;
+            li.textContent = text;
+            listEl.appendChild(li);
         }
 
         async function fetchCompletedVideos() {
@@ -465,57 +484,76 @@
                 const res = await fetch(`${API_BASE}/api/videos?t=${Date.now()}`, { cache: "no-store" });
 
                 if (!res.ok) {
-                    listEl.innerHTML = `<li style="color: #ef4444; font-size: 13px; padding: 10px 0;">${explainStatus(res, {})}</li>`;
+                    setListMessage(listEl, explainStatus(res, {}), "#ef4444");
                     return;
                 }
 
                 const data = await res.json();
-                listEl.innerHTML = "";
+                listEl.replaceChildren();
 
                 if (hintEl && typeof data.ttl_hours === "number") {
                     hintEl.textContent = `Files are removed automatically after ${data.ttl_hours}h.`;
                 }
 
                 if (!data.videos || data.videos.length === 0) {
-                    listEl.innerHTML = `<li style="color: #71717a; font-size: 13px; padding: 10px 0;">No files on the Pi right now.</li>`;
+                    setListMessage(listEl, "No files on the Pi right now.", "#71717a");
                     return;
                 }
 
                 data.videos.forEach(v => listEl.appendChild(createVideoListItem(v)));
             } catch (err) {
-                listEl.innerHTML = `<li style="color: #ef4444; font-size: 13px; padding: 10px 0;">Failed to reach the Pi. It may be offline.</li>`;
+                setListMessage(listEl, "Failed to reach the Pi. It may be offline.", "#ef4444");
             }
         }
 
-        async function pollProgress(taskId) {
+        let activePollTimer = null;
+        let activePollRunId = 0;
+
+        function pollProgress(taskId) {
             const container = document.getElementById("progress-container");
             const bar = document.getElementById("progress-bar");
             const text = document.getElementById("progress-text");
             const meta = document.getElementById("progress-meta");
             const status = document.getElementById("dl-status");
 
+            if (activePollTimer) {
+                clearTimeout(activePollTimer);
+                activePollTimer = null;
+            }
+            const runId = ++activePollRunId;
+
             container.style.display = "block";
+            bar.style.width = "0%";
+            text.innerText = "Downloading: 0%";
+            meta.innerText = "Speed: -- | ETA: --";
             let misses = 0;
 
-            const interval = setInterval(async () => {
+            async function tick() {
+                if (runId !== activePollRunId) return;
+                let nextDelay = 1000;
                 try {
-                    const res = await fetch(`${API_BASE}/api/progress/${taskId}`, { cache: "no-store" });
+                    const res = await fetch(`${API_BASE}/api/progress/${encodeURIComponent(taskId)}`, { cache: "no-store" });
+                    if (runId !== activePollRunId) return;
 
                     if (res.status === 429) {
                         meta.innerText = "throttled, slowing down...";
+                        nextDelay = 3000;
+                        activePollTimer = setTimeout(tick, nextDelay);
                         return;
                     }
                     if (!res.ok) {
                         if (++misses > 20) {
-                            clearInterval(interval);
                             status.innerText = "Lost track of this task. Check the list below.";
                             status.style.color = "#ef4444";
+                            return;
                         }
+                        activePollTimer = setTimeout(tick, nextDelay);
                         return;
                     }
                     misses = 0;
 
                     const data = await res.json();
+                    if (runId !== activePollRunId) return;
 
                     if (data.status === "downloading") {
                         bar.style.width = `${data.percent}%`;
@@ -526,22 +564,25 @@
                         text.innerText = "Processing and muxing audio/video...";
                         meta.innerText = "Almost done";
                     } else if (data.status === "completed") {
-                        clearInterval(interval);
                         bar.style.width = "100%";
                         text.innerText = "Completed";
                         meta.innerText = "";
                         status.innerText = "Ready - click Save below.";
                         status.style.color = "#22c55e";
                         fetchCompletedVideos();
+                        return;
                     } else if (data.status === "error") {
-                        clearInterval(interval);
                         status.innerText = "Download failed: " + (data.error || "unknown reason");
                         status.style.color = "#ef4444";
+                        return;
                     }
                 } catch (e) {
-                    if (++misses > 20) clearInterval(interval);
+                    if (++misses > 20) return;
                 }
-            }, 1000);
+                activePollTimer = setTimeout(tick, nextDelay);
+            }
+
+            activePollTimer = setTimeout(tick, 1000);
         }
 
         async function triggerDownload() {
@@ -663,8 +704,14 @@
 
         fetchCompletedVideos();
         fetchPiStats();
-        setInterval(fetchPiStats, 10000);
-        setInterval(fetchCompletedVideos, 30000);
+        setInterval(() => { if (!document.hidden) fetchPiStats(); }, 10000);
+        setInterval(() => { if (!document.hidden) fetchCompletedVideos(); }, 30000);
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) {
+                fetchPiStats();
+                fetchCompletedVideos();
+            }
+        });
     </script>
 </body>
 </html>
