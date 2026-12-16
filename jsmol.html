@@ -4,320 +4,1211 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JSmol 3D Molecular Viewer</title>
+    <title>JSmol 3D Molecular Studio · 123Haiku Lab</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚛</text></svg>">
     <link rel="stylesheet" href="style.css">
     <script type="text/javascript" src="JSmol.min.js"></script>
+    <style>
+        :root {
+            --bg-base: #060a14;
+            --surface: rgba(15, 23, 42, 0.72);
+            --surface-strong: rgba(15, 23, 42, 0.9);
+            --border: rgba(148, 163, 184, 0.16);
+            --border-hover: rgba(56, 189, 248, 0.55);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --accent-2: #818cf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --success: #4ade80;
+            --danger: #f87171;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg-base);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated ambient nebula & subtle lab dot-grid */
+        .bg-ambient {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-ambient::before,
+        .bg-ambient::after {
+            content: "";
+            position: absolute;
+            width: 560px;
+            height: 560px;
+            border-radius: 50%;
+            filter: blur(110px);
+            opacity: 0.26;
+            animation: floatOrb 14s ease-in-out infinite alternate;
+        }
+
+        .bg-ambient::before {
+            top: -160px;
+            left: -120px;
+            background: radial-gradient(circle, #06b6d4 0%, transparent 70%);
+        }
+
+        .bg-ambient::after {
+            bottom: -180px;
+            right: -120px;
+            background: radial-gradient(circle, #6366f1 0%, transparent 70%);
+            animation-delay: -7s;
+        }
+
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+            background-size: 28px 28px;
+            mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(45px, 35px) scale(1.12); }
+        }
+
+        .page-shell {
+            position: relative;
+            z-index: 1;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 22px 20px 48px;
+        }
+
+        /* Top Header */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .back-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid var(--border);
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+            transition: all 0.2s ease;
+        }
+
+        .back-pill:hover {
+            color: #fff;
+            border-color: var(--border-hover);
+            background: rgba(30, 41, 59, 0.95);
+            transform: translateX(-2px);
+        }
+
+        .brand-block {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #0ea5e9, #6366f1);
+            display: grid;
+            place-items: center;
+            font-size: 19px;
+            box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #f8fafc 0%, #7dd3fc 55%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-sub {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .engine-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--border);
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 10px #22c55e;
+            animation: pulseDot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
+
+        /* Main 2-Column Studio Grid */
+        .studio-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        @media (max-width: 960px) {
+            .studio-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Left: 3D Viewport Stage */
+        .stage-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 16px;
+            backdrop-filter: blur(18px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .viewer-frame {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #090f1d;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            box-shadow: inset 0 0 40px rgba(6, 182, 212, 0.08), 0 0 30px rgba(14, 165, 233, 0.12);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 440px;
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .viewer-frame.light-stage {
+            background: #f8fafc;
+            border-color: rgba(148, 163, 184, 0.4);
+        }
+
+        #viewer-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* Floating HUD over canvas */
+        .hud-top-left {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            padding: 8px 13px;
+            border-radius: 12px;
+            background: rgba(9, 15, 29, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            backdrop-filter: blur(10px);
+        }
+
+        .hud-mol-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hud-mol-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .hud-mol-formula {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: rgba(56, 189, 248, 0.18);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        .hud-mol-tag {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .hud-top-right {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 10;
+            pointer-events: none;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(9, 15, 29, 0.62);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            font-size: 11px;
+            color: #94a3b8;
+            backdrop-filter: blur(8px);
+        }
+
+        /* Smooth Loading Overlay */
+        .loader-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: rgba(6, 10, 20, 0.62);
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .loader-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .orbital-spinner {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid rgba(56, 189, 248, 0.2);
+            border-top-color: #38bdf8;
+            border-right-color: #818cf8;
+            animation: spin 0.75s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loader-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #e2e8f0;
+        }
+
+        /* Quick Dock under Canvas */
+        .viewport-dock {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .dock-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .dock-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid var(--border);
+            color: #cbd5e1;
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .dock-btn:hover:not(:disabled) {
+            color: #fff;
+            border-color: var(--border-hover);
+            background: rgba(30, 41, 59, 0.95);
+            transform: translateY(-1px);
+        }
+
+        .dock-btn.active {
+            background: rgba(14, 165, 233, 0.2);
+            border-color: rgba(56, 189, 248, 0.65);
+            color: #7dd3fc;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+        }
+
+        .dock-btn:disabled {
+            opacity: 0.45;
+            cursor: wait;
+        }
+
+        /* Right: Control Studio Panel */
+        .control-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(18px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            text-align: left;
+        }
+
+        /* Search Bar */
+        .search-container {
+            display: flex;
+            gap: 8px;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 0;
+            padding: 11px 14px;
+            background: rgba(9, 15, 29, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 11px;
+            color: #f8fafc;
+            font-size: 13.5px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .search-input::placeholder {
+            color: #64748b;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+        }
+
+        .search-btn {
+            padding: 11px 18px;
+            background: linear-gradient(135deg, #0ea5e9, #6366f1);
+            color: #fff;
+            font-weight: 600;
+            font-size: 13.5px;
+            border: none;
+            border-radius: 11px;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(56, 189, 248, 0.28);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s;
+        }
+
+        .search-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 22px rgba(99, 102, 241, 0.4);
+        }
+
+        .search-btn:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.55;
+            cursor: wait;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 22px;
+            margin: 10px 0 14px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: rgba(9, 15, 29, 0.5);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            font-size: 12.5px;
+            color: #94a3b8;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #38bdf8;
+            flex-shrink: 0;
+        }
+
+        .status-text {
+            margin: 0;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: #94a3b8;
+            margin: 16px 0 9px;
+        }
+
+        .divider {
+            border: 0;
+            border-top: 1px solid rgba(148, 163, 184, 0.12);
+            margin: 14px 0 0;
+        }
+
+        /* Rich Preset Cards */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .preset-card {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 3px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid var(--border);
+            color: #e2e8f0;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.18s ease;
+        }
+
+        .preset-card:hover:not(:disabled) {
+            background: rgba(30, 41, 59, 0.85);
+            border-color: var(--border-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+        }
+
+        .preset-card.active {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(99, 102, 241, 0.18));
+            border-color: #38bdf8;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+        }
+
+        .preset-card:disabled {
+            opacity: 0.45;
+            cursor: wait;
+        }
+
+        .preset-top {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .preset-name {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #f8fafc;
+        }
+
+        .preset-formula {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+            color: #7dd3fc;
+            background: rgba(56, 189, 248, 0.12);
+            padding: 1px 6px;
+            border-radius: 5px;
+        }
+
+        .preset-sub {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        /* Style & Color Pills */
+        .btn-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .ctrl-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #cbd5e1;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .ctrl-btn:hover:not(:disabled) {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: var(--border-hover);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        .ctrl-btn.active {
+            background: rgba(14, 165, 233, 0.22);
+            border-color: #38bdf8;
+            color: #e0f2fe;
+            font-weight: 600;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+        }
+
+        .ctrl-btn:disabled {
+            opacity: 0.45;
+            cursor: wait;
+        }
+
+        .swatch {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Spin Speed Slider Row */
+        .speed-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: rgba(9, 15, 29, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .speed-row label {
+            font-size: 12px;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+
+        .speed-row input[type="range"] {
+            flex: 1;
+            accent-color: #38bdf8;
+            cursor: pointer;
+        }
+
+        .speed-val {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11.5px;
+            color: #7dd3fc;
+            min-width: 34px;
+            text-align: right;
+        }
+    </style>
 </head>
 
 <body>
+    <div class="bg-ambient"></div>
+    <div class="bg-grid"></div>
 
-    <div style="max-width: 680px; margin: 0 auto; padding: 0 16px; text-align: left;">
-        <a href="index.html" class="back-link">← Back to Main Page</a>
+    <div class="page-shell">
+        <nav class="site-nav">
+            <a href="index.html" class="nav-brand">
+                <div class="brand-mark">⚡</div>
+                <div>
+                    <span class="brand-name">123Haiku Lab</span>
+                    <span class="brand-caption">Personal Web Tools &amp; Science Studio</span>
+                </div>
+            </a>
+
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">🏠 Home &amp; Tools</a>
+                <a href="jsmol.html" class="nav-link active">⚛ 3D Molecular Studio</a>
+            </div>
+
+            <div class="status-pill">
+                <span class="pulse-dot"></span>
+                <span>HTML5 3D · Cached</span>
+            </div>
+        </nav>
+
+        <main class="studio-grid">
+            <!-- Left Column: Interactive 3D Stage -->
+            <section class="stage-card">
+                <div id="viewer-frame" class="viewer-frame">
+                    <div class="hud-top-left">
+                        <div class="hud-mol-row">
+                            <span id="hud-name" class="hud-mol-name">Water</span>
+                            <span id="hud-formula" class="hud-mol-formula">H₂O</span>
+                        </div>
+                        <span id="hud-tag" class="hud-mol-tag">Polar Solvent · Ball &amp; Stick</span>
+                    </div>
+                    <div class="hud-top-right">Drag to Rotate · Scroll to Zoom</div>
+
+                    <div id="loader-overlay" class="loader-overlay visible">
+                        <div class="orbital-spinner"></div>
+                        <div id="loader-label" class="loader-label">Initializing 3D engine...</div>
+                    </div>
+
+                    <div id="viewer-container">
+                        <script type="text/javascript">
+                            if (window.Jmol) {
+                                Jmol._tracker = false;
+                            }
+
+                            var myJmol;
+                            var isSpinning = true;
+                            var showLabels = false;
+                            var isLightStage = false;
+                            var currentSpinSpeed = 20;
+                            var activeController = null;
+                            var isBusy = false;
+                            var structureCache = new Map();
+
+                            var PRESETS = {
+                                "Aspirin": { type: "pubchem", query: "aspirin", formula: "C₉H₈O₄", tag: "Analgesic · NSAID" },
+                                "Caffeine": { type: "pubchem", query: "caffeine", formula: "C₈H₁₀N₄O₂", tag: "Alkaloid Stimulant" },
+                                "Benzene": { type: "pubchem", query: "benzene", formula: "C₆H₆", tag: "Aromatic Hydrocarbon" },
+                                "Ethanol": { type: "pubchem", query: "ethanol", formula: "C₂H₆O", tag: "Primary Alcohol" },
+                                "Water": { type: "pubchem", query: "water", formula: "H₂O", tag: "Polar Solvent" },
+                                "Crambin (Protein)": { type: "pdb", query: "1CRN", formula: "1CRN", tag: "Plant Seed Protein (46 aa)" }
+                            };
+
+                            var LIGHTING_SCRIPT = "set ambientPercent 35; set diffusePercent 85; set specularPower 80; set specularPercent 60; set antialiasDisplay true;";
+                            var DEFAULT_SMALL_MOL_STYLE = "select all; wireframe 0.15; spacefill 23%; color cpk; " + LIGHTING_SCRIPT;
+                            var DEFAULT_PROTEIN_STYLE = "select all; cartoon only; color structure; " + LIGHTING_SCRIPT;
+
+                            var canvasWidth = Math.min(540, Math.max(300, window.innerWidth - 76));
+                            var canvasHeight = window.innerWidth < 640 ? 340 : 450;
+
+                            var Info = {
+                                width: canvasWidth,
+                                height: canvasHeight,
+                                color: "#090f1d",
+                                serverURL: "https://chemapps.stolaf.edu/jmol/jsmol/php/jsmol.php",
+                                use: "HTML5",
+                                j2sPath: "j2s",
+                                disableInitialConsole: true,
+                                script: "background [x090f1d]; " + LIGHTING_SCRIPT,
+                                readyFunction: function () {
+                                    loadPreset("Water");
+                                }
+                            };
+
+                            myJmol = Jmol.getApplet("myJmol", Info);
+
+                            function setStatus(message, color) {
+                                var statusEl = document.getElementById("status-msg");
+                                var dotEl = document.getElementById("status-dot");
+                                if (statusEl) {
+                                    statusEl.innerText = message;
+                                    statusEl.style.color = color || "#93c5fd";
+                                }
+                                if (dotEl) {
+                                    dotEl.style.background = color || "#38bdf8";
+                                }
+                            }
+
+                            function setLoader(visible, label) {
+                                var overlay = document.getElementById("loader-overlay");
+                                var labelEl = document.getElementById("loader-label");
+                                if (labelEl && label) labelEl.innerText = label;
+                                if (overlay) overlay.classList.toggle("visible", !!visible);
+                            }
+
+                            function updateHud(name, formula, tag) {
+                                var n = document.getElementById("hud-name");
+                                var f = document.getElementById("hud-formula");
+                                var t = document.getElementById("hud-tag");
+                                if (n) n.innerText = name;
+                                if (f) {
+                                    f.innerText = formula || "3D";
+                                    f.style.display = formula ? "inline-block" : "none";
+                                }
+                                if (t) t.innerText = tag || "Interactive 3D Structure";
+                            }
+
+                            function setActiveInGroup(selector, activeIdOrAttr, attrName) {
+                                document.querySelectorAll(selector).forEach(function (el) {
+                                    var val = attrName ? el.getAttribute(attrName) : el.id;
+                                    el.classList.toggle("active", val === activeIdOrAttr);
+                                });
+                            }
+
+                            function setHeavyBusy(busy) {
+                                isBusy = busy;
+                                document.querySelectorAll(".ctrl-btn, .search-btn, .preset-card, .dock-btn").forEach(function (btn) {
+                                    btn.disabled = busy;
+                                });
+                            }
+
+                            function abortInFlight() {
+                                if (activeController) {
+                                    activeController.abort();
+                                    activeController = null;
+                                }
+                            }
+
+                            async function fetchText(url, signal) {
+                                var res = await fetch(url, { signal: signal });
+                                if (!res.ok) {
+                                    var err = new Error("HTTP " + res.status);
+                                    err.status = res.status;
+                                    throw err;
+                                }
+                                var text = await res.text();
+                                if (!text || /^\s*</.test(text)) {
+                                    throw new Error("Invalid structure format returned by server");
+                                }
+                                return text;
+                            }
+
+                            function getBgScript() {
+                                return isLightStage ? "background [xf8fafc];" : "background [x090f1d];";
+                            }
+
+                            function getSpinScript() {
+                                return isSpinning ? ("set spinY " + currentSpinSpeed + "; spin on;") : "spin off;";
+                            }
+
+                            function loadInlineData(dataText, styleScript) {
+                                var cleanData = dataText.replace(/\r\n/g, "\n").trim();
+                                var labelCmd = showLabels ? "select all; label %e; color labels [xf8fafc]; font labels 13 sansserif bold;" : "label off;";
+                                var script = 'load DATA "jmol_inline_data"\n' + cleanData + '\nend "jmol_inline_data"; ' + getBgScript() + " " + styleScript + " " + labelCmd + " " + getSpinScript();
+                                Jmol.script(myJmol, script);
+                                updateSpinButton();
+                            }
+
+                            async function loadMolecule() {
+                                if (isBusy) return;
+                                var inputEl = document.getElementById("compound-input");
+                                var query = inputEl ? inputEl.value.trim() : "";
+                                if (!query) return;
+
+                                abortInFlight();
+                                setActiveInGroup(".preset-card", null, "data-preset");
+                                var controller = new AbortController();
+                                activeController = controller;
+
+                                // 4-character PDB code (e.g., 1CRN, 1HHO)
+                                if (/^[0-9][a-zA-Z0-9]{3}$/i.test(query)) {
+                                    var pdbCode = query.toUpperCase();
+                                    var pdbCacheKey = "pdb:" + pdbCode;
+                                    if (structureCache.has(pdbCacheKey)) {
+                                        loadInlineData(structureCache.get(pdbCacheKey), DEFAULT_PROTEIN_STYLE);
+                                        updateHud(pdbCode, "PDB", "RCSB Protein Structure");
+                                        setActiveInGroup(".style-btn", "cartoon", "data-style");
+                                        setStatus("Loaded PDB protein: " + pdbCode, "#4ade80");
+                                        return;
+                                    }
+
+                                    setStatus('Fetching PDB entry "' + pdbCode + '" from RCSB...', "#93c5fd");
+                                    setLoader(true, "Fetching PDB " + pdbCode + "...");
+                                    var pdbUrls = [
+                                        "https://files.rcsb.org/download/" + pdbCode + ".pdb",
+                                        "https://files.rcsb.org/download/" + pdbCode + ".cif"
+                                    ];
+                                    for (var i = 0; i < pdbUrls.length; i++) {
+                                        try {
+                                            var pdbText = await fetchText(pdbUrls[i], controller.signal);
+                                            if (activeController !== controller) return;
+                                            structureCache.set(pdbCacheKey, pdbText);
+                                            loadInlineData(pdbText, DEFAULT_PROTEIN_STYLE);
+                                            updateHud(pdbCode, "PDB", "RCSB Protein Structure");
+                                            setActiveInGroup(".style-btn", "cartoon", "data-style");
+                                            setStatus("Loaded PDB protein: " + pdbCode, "#4ade80");
+                                            setLoader(false);
+                                            return;
+                                        } catch (e) {
+                                            if (e.name === "AbortError") { setLoader(false); return; }
+                                        }
+                                    }
+                                    setLoader(false);
+                                }
+
+                                var pubchemCacheKey = "pubchem:" + query.toLowerCase();
+                                if (structureCache.has(pubchemCacheKey)) {
+                                    var cached = structureCache.get(pubchemCacheKey);
+                                    loadInlineData(cached.text, DEFAULT_SMALL_MOL_STYLE);
+                                    updateHud(query, "CID " + cached.cid, "PubChem " + cached.dim + " Structure");
+                                    setActiveInGroup(".style-btn", "ballstick", "data-style");
+                                    setStatus(cached.label, "#4ade80");
+                                    return;
+                                }
+
+                                setStatus('Searching PubChem for "' + query + '"...', "#93c5fd");
+                                setLoader(true, 'Searching "' + query + '"...');
+                                var checkUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(query) + "/cids/JSON";
+
+                                try {
+                                    var res = await fetch(checkUrl, { signal: controller.signal });
+                                    if (activeController !== controller) return;
+                                    if (!res.ok) {
+                                        setStatus('Compound "' + query + '" was not found in PubChem.', "#f87171");
+                                        setLoader(false);
+                                        return;
+                                    }
+
+                                    var data = await res.json();
+                                    var cid = data.IdentifierList && data.IdentifierList.CID && data.IdentifierList.CID[0];
+                                    if (!cid) {
+                                        setStatus('No valid structure found for "' + query + '".', "#f87171");
+                                        setLoader(false);
+                                        return;
+                                    }
+
+                                    setStatus('Downloading structure for "' + query + '" (CID: ' + cid + ')...', "#93c5fd");
+                                    var sdfText = null;
+                                    var dimLabel = "3D";
+                                    try {
+                                        sdfText = await fetchText(
+                                            "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + cid + "/SDF?record_type=3d",
+                                            controller.signal
+                                        );
+                                    } catch (err3d) {
+                                        if (err3d.name === "AbortError") { setLoader(false); return; }
+                                        sdfText = await fetchText(
+                                            "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + cid + "/SDF?record_type=2d",
+                                            controller.signal
+                                        );
+                                        dimLabel = "2D";
+                                    }
+
+                                    if (activeController !== controller) return;
+                                    var label = "Loaded: " + query + " (CID: " + cid + ", " + dimLabel + ")";
+                                    structureCache.set(pubchemCacheKey, { text: sdfText, label: label, cid: cid, dim: dimLabel });
+                                    loadInlineData(sdfText, DEFAULT_SMALL_MOL_STYLE);
+                                    updateHud(query, "CID " + cid, "PubChem " + dimLabel + " Structure");
+                                    setActiveInGroup(".style-btn", "ballstick", "data-style");
+                                    setStatus(label, "#4ade80");
+                                } catch (err) {
+                                    if (err.name === "AbortError") return;
+                                    setStatus('No structure file available for "' + query + '".', "#f87171");
+                                } finally {
+                                    setLoader(false);
+                                }
+                            }
+
+                            async function loadPreset(name) {
+                                if (isBusy) return;
+                                var preset = PRESETS[name];
+                                if (!preset) return;
+
+                                abortInFlight();
+                                setActiveInGroup(".preset-card", name, "data-preset");
+                                var cacheKey = preset.type + ":" + preset.query.toLowerCase();
+                                var styleScript = preset.type === "pdb" ? DEFAULT_PROTEIN_STYLE : DEFAULT_SMALL_MOL_STYLE;
+                                var defaultStyleKey = preset.type === "pdb" ? "cartoon" : "ballstick";
+
+                                if (structureCache.has(cacheKey)) {
+                                    loadInlineData(structureCache.get(cacheKey), styleScript);
+                                    updateHud(name, preset.formula, preset.tag);
+                                    setActiveInGroup(".style-btn", defaultStyleKey, "data-style");
+                                    setActiveInGroup(".color-btn", "cpk", "data-color");
+                                    setStatus("Loaded preset: " + name + " (cached)", "#4ade80");
+                                    setLoader(false);
+                                    return;
+                                }
+
+                                var controller = new AbortController();
+                                activeController = controller;
+                                setStatus("Loading preset: " + name + "...", "#93c5fd");
+                                setLoader(true, "Loading " + name + "...");
+
+                                var url = preset.type === "pdb"
+                                    ? "https://files.rcsb.org/download/" + preset.query + ".pdb"
+                                    : "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(preset.query) + "/SDF?record_type=3d";
+
+                                try {
+                                    var text = await fetchText(url, controller.signal);
+                                    if (activeController !== controller) return;
+                                    structureCache.set(cacheKey, text);
+                                    loadInlineData(text, styleScript);
+                                    updateHud(name, preset.formula, preset.tag);
+                                    setActiveInGroup(".style-btn", defaultStyleKey, "data-style");
+                                    setActiveInGroup(".color-btn", "cpk", "data-color");
+                                    setStatus("Loaded preset: " + name, "#4ade80");
+                                } catch (err) {
+                                    if (err.name === "AbortError") return;
+                                    setStatus("Failed to load preset " + name + " (" + err.message + ").", "#f87171");
+                                } finally {
+                                    setLoader(false);
+                                }
+                            }
+
+                            function applyStyle(styleKey, script) {
+                                if (isBusy) return;
+                                setActiveInGroup(".style-btn", styleKey, "data-style");
+                                if (styleKey === "cartoon") {
+                                    runHeavyScript("Cartoons", script);
+                                } else {
+                                    Jmol.script(myJmol, script);
+                                    setStatus("Style updated", "#4ade80");
+                                }
+                            }
+
+                            function applyColor(colorKey, label, script, isHeavy) {
+                                if (isBusy) return;
+                                setActiveInGroup(".color-btn", colorKey, "data-color");
+                                if (isHeavy) {
+                                    runHeavyScript(label, script);
+                                } else {
+                                    Jmol.script(myJmol, script);
+                                    setStatus("Applied: " + label, "#4ade80");
+                                }
+                            }
+
+                            function runHeavyScript(label, script) {
+                                if (isBusy) return;
+                                setHeavyBusy(true);
+                                setStatus("Applying " + label + "...", "#93c5fd");
+                                setLoader(true, "Calculating " + label + "...");
+                                setTimeout(function () {
+                                    try {
+                                        Jmol.script(myJmol, script);
+                                        setStatus("Applied: " + label, "#4ade80");
+                                    } finally {
+                                        setLoader(false);
+                                        setHeavyBusy(false);
+                                    }
+                                }, 45);
+                            }
+
+                            function toggleSpin() {
+                                isSpinning = !isSpinning;
+                                Jmol.script(myJmol, getSpinScript());
+                                updateSpinButton();
+                            }
+
+                            function updateSpinSpeed(val) {
+                                currentSpinSpeed = parseInt(val, 10) || 20;
+                                var label = document.getElementById("spin-speed-val");
+                                if (label) label.innerText = currentSpinSpeed + "°/s";
+                                if (isSpinning) {
+                                    Jmol.script(myJmol, "set spinY " + currentSpinSpeed + "; spin on;");
+                                }
+                            }
+
+                            function updateSpinButton() {
+                                var btn = document.getElementById("spin-btn");
+                                if (!btn) return;
+                                if (isSpinning) {
+                                    btn.innerHTML = "⏸ Pause Spin";
+                                    btn.classList.add("active");
+                                } else {
+                                    btn.innerHTML = "▶ Resume Spin";
+                                    btn.classList.remove("active");
+                                }
+                            }
+
+                            function toggleLabels() {
+                                showLabels = !showLabels;
+                                var btn = document.getElementById("label-btn");
+                                if (btn) btn.classList.toggle("active", showLabels);
+                                var labelColor = isLightStage ? "[x0f172a]" : "[xf8fafc]";
+                                Jmol.script(myJmol, showLabels
+                                    ? ("select all; label %e; color labels " + labelColor + "; font labels 13 sansserif bold;")
+                                    : "label off;");
+                            }
+
+                            function toggleStageTheme() {
+                                isLightStage = !isLightStage;
+                                var frame = document.getElementById("viewer-frame");
+                                var btn = document.getElementById("theme-btn");
+                                if (frame) frame.classList.toggle("light-stage", isLightStage);
+                                if (btn) btn.innerHTML = isLightStage ? "🌙 Dark Lab" : "☀️ Light Lab";
+                                var labelFix = showLabels ? ("color labels " + (isLightStage ? "[x0f172a];" : "[xf8fafc];")) : "";
+                                Jmol.script(myJmol, getBgScript() + " " + labelFix);
+                            }
+
+                            function downloadSnapshot() {
+                                var canvas = document.querySelector("#viewer-container canvas");
+                                if (!canvas) {
+                                    setStatus("Canvas not ready for snapshot.", "#f87171");
+                                    return;
+                                }
+                                var name = (document.getElementById("hud-name")?.innerText || "molecule").replace(/[^a-z0-9_-]/gi, "_");
+                                var link = document.createElement("a");
+                                link.download = name + "_3d.png";
+                                link.href = canvas.toDataURL("image/png");
+                                link.click();
+                                setStatus("Saved snapshot: " + name + "_3d.png", "#4ade80");
+                            }
+                        </script>
+                    </div>
+                </div>
+
+                <!-- Quick Viewport Action Dock -->
+                <div class="viewport-dock">
+                    <div class="dock-group">
+                        <button id="spin-btn" class="dock-btn active" onclick="toggleSpin()">⏸ Pause Spin</button>
+                        <button id="label-btn" class="dock-btn" onclick="toggleLabels()">🏷️ Atom Labels</button>
+                        <button id="theme-btn" class="dock-btn" onclick="toggleStageTheme()">☀️ Light Lab</button>
+                    </div>
+                    <div class="dock-group">
+                        <button class="dock-btn" onclick="Jmol.script(myJmol, 'reset; center;')">⌖ Reset View</button>
+                        <button class="dock-btn" onclick="downloadSnapshot()">📷 Snapshot</button>
+                    </div>
+                </div>
+
+                <div class="speed-row">
+                    <label for="spin-speed">Rotation Speed</label>
+                    <input id="spin-speed" type="range" min="5" max="60" value="20" oninput="updateSpinSpeed(this.value)">
+                    <span id="spin-speed-val" class="speed-val">20°/s</span>
+                </div>
+            </section>
+
+            <!-- Right Column: Controls Panel -->
+            <aside class="control-card">
+                <div class="search-container">
+                    <input type="text" id="compound-input" class="search-input"
+                        placeholder="Search PubChem (caffeine, glucose) or PDB (1crn, 1hho)..."
+                        onkeypress="if(event.key === 'Enter') loadMolecule();">
+                    <button class="search-btn" onclick="loadMolecule()">Search</button>
+                </div>
+
+                <div class="status-bar">
+                    <span id="status-dot" class="status-dot"></span>
+                    <p id="status-msg" class="status-text">Initializing 3D molecular viewer...</p>
+                </div>
+
+                <div class="section-title">
+                    <span>Molecule Presets</span>
+                    <span style="font-weight: 500; text-transform: none; letter-spacing: 0;">Click to switch</span>
+                </div>
+                <div class="preset-grid">
+                    <button class="preset-card" data-preset="Aspirin" onclick="loadPreset('Aspirin')">
+                        <div class="preset-top">
+                            <span class="preset-name">Aspirin</span>
+                            <span class="preset-formula">C₉H₈O₄</span>
+                        </div>
+                        <span class="preset-sub">Analgesic · NSAID</span>
+                    </button>
+                    <button class="preset-card" data-preset="Caffeine" onclick="loadPreset('Caffeine')">
+                        <div class="preset-top">
+                            <span class="preset-name">Caffeine</span>
+                            <span class="preset-formula">C₈H₁₀N₄O₂</span>
+                        </div>
+                        <span class="preset-sub">Alkaloid Stimulant</span>
+                    </button>
+                    <button class="preset-card" data-preset="Benzene" onclick="loadPreset('Benzene')">
+                        <div class="preset-top">
+                            <span class="preset-name">Benzene</span>
+                            <span class="preset-formula">C₆H₆</span>
+                        </div>
+                        <span class="preset-sub">Aromatic Ring</span>
+                    </button>
+                    <button class="preset-card" data-preset="Ethanol" onclick="loadPreset('Ethanol')">
+                        <div class="preset-top">
+                            <span class="preset-name">Ethanol</span>
+                            <span class="preset-formula">C₂H₆O</span>
+                        </div>
+                        <span class="preset-sub">Primary Alcohol</span>
+                    </button>
+                    <button class="preset-card active" data-preset="Water" onclick="loadPreset('Water')">
+                        <div class="preset-top">
+                            <span class="preset-name">Water</span>
+                            <span class="preset-formula">H₂O</span>
+                        </div>
+                        <span class="preset-sub">Polar Solvent</span>
+                    </button>
+                    <button class="preset-card" data-preset="Crambin (Protein)" onclick="loadPreset('Crambin (Protein)')">
+                        <div class="preset-top">
+                            <span class="preset-name">Crambin</span>
+                            <span class="preset-formula">1CRN</span>
+                        </div>
+                        <span class="preset-sub">Plant Protein</span>
+                    </button>
+                </div>
+
+                <hr class="divider">
+
+                <div class="section-title">Display Style</div>
+                <div class="btn-grid">
+                    <button class="ctrl-btn style-btn active" data-style="ballstick"
+                        onclick="applyStyle('ballstick', 'select all; cartoon off; wireframe 0.15; spacefill 23%;')">Ball &amp; Stick</button>
+                    <button class="ctrl-btn style-btn" data-style="spacefill"
+                        onclick="applyStyle('spacefill', 'select all; cartoon off; wireframe off; spacefill 100%;')">Spacefill</button>
+                    <button class="ctrl-btn style-btn" data-style="wireframe"
+                        onclick="applyStyle('wireframe', 'select all; cartoon off; spacefill off; wireframe 0.08;')">Wireframe</button>
+                    <button class="ctrl-btn style-btn" data-style="cartoon" title="Only for proteins/PDB models"
+                        onclick="applyStyle('cartoon', 'select all; wireframe off; spacefill off; cartoon only; color structure;')">Cartoons (Proteins)</button>
+                </div>
+
+                <hr class="divider">
+
+                <div class="section-title">Coloring &amp; Surface</div>
+                <div class="btn-grid">
+                    <button class="ctrl-btn color-btn active" data-color="cpk"
+                        title="Standard element colors (Carbon gray, Oxygen red, Nitrogen blue)"
+                        onclick="applyColor('cpk', 'CPK Elements', 'select all; color cpk; color bonds cpk;', false)">
+                        <span class="swatch" style="background: linear-gradient(135deg, #ef4444, #3b82f6);"></span>CPK Elements
+                    </button>
+                    <button class="ctrl-btn color-btn" data-color="polarity"
+                        title="Color by partial charge / polarity (Red: negative, Blue: positive)"
+                        onclick="applyColor('polarity', 'Polarity / Charge', 'calculate partialcharge; select all; color partialcharge;', true)">
+                        <span class="swatch" style="background: linear-gradient(135deg, #f43f5e, #38bdf8);"></span>Polarity / Charge
+                    </button>
+                    <button class="ctrl-btn color-btn" data-color="cyan"
+                        title="Clean monochrome representation"
+                        onclick="applyColor('cyan', 'Cyan Glow', 'select all; color atoms [x38bdf8]; color bonds [x64748b];', false)">
+                        <span class="swatch" style="background: #38bdf8;"></span>Cyan Glow
+                    </button>
+                    <button class="ctrl-btn color-btn" data-color="mep"
+                        title="Molecular Electrostatic Potential surface"
+                        onclick="applyColor('mep', 'MEP Surface', 'calculate partialcharge; isosurface vdw map mep; color isosurface translucent 0.4;', true)">
+                        <span class="swatch" style="background: linear-gradient(135deg, #a855f7, #22d3ee);"></span>MEP Surface
+                    </button>
+                    <button class="ctrl-btn"
+                        onclick="Jmol.script(myJmol, 'isosurface off;'); setStatus('Surface cleared', '#94a3b8');">Surface Off</button>
+                </div>
+            </aside>
+        </main>
     </div>
-
-    <h2 style="margin: 16px 0 20px; color: #f0f0f0;">JSmol 3D Molecular Viewer</h2>
-
-    <div id="viewer-container">
-        <script type="text/javascript">
-            // Disable JSmol telemetry iframe that triggers X-Frame-Options console errors
-            if (window.Jmol) {
-                Jmol._tracker = false;
-            }
-
-            var myJmol;
-            var isSpinning = true;
-            var activeController = null;
-            var isBusy = false;
-            var structureCache = new Map();
-
-            var PRESETS = {
-                "Aspirin": { type: "pubchem", query: "aspirin" },
-                "Caffeine": { type: "pubchem", query: "caffeine" },
-                "Benzene": { type: "pubchem", query: "benzene" },
-                "Ethanol": { type: "pubchem", query: "ethanol" },
-                "Water": { type: "pubchem", query: "water" },
-                "Crambin (Protein)": { type: "pdb", query: "1CRN" }
-            };
-
-            var DEFAULT_SMALL_MOL_STYLE = "select all; wireframe 0.15; spacefill 23%; color cpk; spin on; set antialiasDisplay true;";
-            var DEFAULT_PROTEIN_STYLE = "select all; cartoon only; color structure; spin on; set antialiasDisplay true;";
-
-            var Info = {
-                serverURL: "https://chemapps.stolaf.edu/jmol/jsmol/php/jsmol.php",
-                use: "HTML5",
-                j2sPath: "j2s",
-                disableInitialConsole: true,
-                script: "set antialiasDisplay true;",
-                readyFunction: function () {
-                    loadPreset("Water");
-                }
-            };
-
-            myJmol = Jmol.getApplet("myJmol", Info);
-
-            function setStatus(message, color) {
-                var statusEl = document.getElementById("status-msg");
-                if (!statusEl) return;
-                statusEl.innerText = message;
-                statusEl.style.color = color || "#93c5fd";
-            }
-
-            function setHeavyBusy(busy) {
-                isBusy = busy;
-                document.querySelectorAll(".ctrl-btn, .search-btn").forEach(function (btn) {
-                    btn.disabled = busy;
-                });
-            }
-
-            function abortInFlight() {
-                if (activeController) {
-                    activeController.abort();
-                    activeController = null;
-                }
-            }
-
-            async function fetchText(url, signal) {
-                var res = await fetch(url, { signal: signal });
-                if (!res.ok) {
-                    var err = new Error("HTTP " + res.status);
-                    err.status = res.status;
-                    throw err;
-                }
-                var text = await res.text();
-                if (!text || /^\s*</.test(text)) {
-                    throw new Error("Invalid structure format returned by server");
-                }
-                return text;
-            }
-
-            function loadInlineData(dataText, styleScript) {
-                var cleanData = dataText.replace(/\r\n/g, "\n").trim();
-                var script = 'load DATA "jmol_inline_data"\n' + cleanData + '\nend "jmol_inline_data"; ' + styleScript;
-                Jmol.script(myJmol, script);
-                isSpinning = true;
-                updateSpinButton();
-            }
-
-            async function loadMolecule() {
-                if (isBusy) return;
-                var inputEl = document.getElementById("compound-input");
-                var query = inputEl ? inputEl.value.trim() : "";
-                if (!query) return;
-
-                abortInFlight();
-                var controller = new AbortController();
-                activeController = controller;
-
-                // If user typed a 4-character PDB code (e.g., 1CRN, 1HHO)
-                if (/^[0-9][a-zA-Z0-9]{3}$/i.test(query)) {
-                    var pdbCode = query.toUpperCase();
-                    var pdbCacheKey = "pdb:" + pdbCode;
-                    if (structureCache.has(pdbCacheKey)) {
-                        loadInlineData(structureCache.get(pdbCacheKey), DEFAULT_PROTEIN_STYLE);
-                        setStatus("Loaded PDB protein: " + pdbCode, "#4ade80");
-                        return;
-                    }
-
-                    setStatus('Fetching PDB entry "' + pdbCode + '" from RCSB...', "#93c5fd");
-                    var pdbUrls = [
-                        "https://files.rcsb.org/download/" + pdbCode + ".pdb",
-                        "https://files.rcsb.org/download/" + pdbCode + ".cif"
-                    ];
-                    for (var i = 0; i < pdbUrls.length; i++) {
-                        try {
-                            var pdbText = await fetchText(pdbUrls[i], controller.signal);
-                            if (activeController !== controller) return;
-                            structureCache.set(pdbCacheKey, pdbText);
-                            loadInlineData(pdbText, DEFAULT_PROTEIN_STYLE);
-                            setStatus("Loaded PDB protein: " + pdbCode, "#4ade80");
-                            return;
-                        } catch (e) {
-                            if (e.name === "AbortError") return;
-                        }
-                    }
-                }
-
-                var pubchemCacheKey = "pubchem:" + query.toLowerCase();
-                if (structureCache.has(pubchemCacheKey)) {
-                    var cached = structureCache.get(pubchemCacheKey);
-                    loadInlineData(cached.text, DEFAULT_SMALL_MOL_STYLE);
-                    setStatus(cached.label, "#4ade80");
-                    return;
-                }
-
-                setStatus('Searching PubChem for "' + query + '"...', "#93c5fd");
-                var checkUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(query) + "/cids/JSON";
-
-                try {
-                    var res = await fetch(checkUrl, { signal: controller.signal });
-                    if (activeController !== controller) return;
-                    if (!res.ok) {
-                        setStatus('Compound "' + query + '" was not found in PubChem.', "#f87171");
-                        return;
-                    }
-
-                    var data = await res.json();
-                    var cid = data.IdentifierList && data.IdentifierList.CID && data.IdentifierList.CID[0];
-                    if (!cid) {
-                        setStatus('No valid structure found for "' + query + '".', "#f87171");
-                        return;
-                    }
-
-                    setStatus('Downloading 3D structure for "' + query + '" (CID: ' + cid + ')...', "#93c5fd");
-                    var sdfText = null;
-                    var dimLabel = "3D";
-                    try {
-                        sdfText = await fetchText(
-                            "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + cid + "/SDF?record_type=3d",
-                            controller.signal
-                        );
-                    } catch (err3d) {
-                        if (err3d.name === "AbortError") return;
-                        // Fallback to 2D SDF when PubChem has no 3D conformer (e.g., large molecules like insulin)
-                        sdfText = await fetchText(
-                            "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + cid + "/SDF?record_type=2d",
-                            controller.signal
-                        );
-                        dimLabel = "2D";
-                    }
-
-                    if (activeController !== controller) return;
-                    var label = "Loaded: " + query + " (CID: " + cid + ", " + dimLabel + ")";
-                    structureCache.set(pubchemCacheKey, { text: sdfText, label: label });
-                    loadInlineData(sdfText, DEFAULT_SMALL_MOL_STYLE);
-                    setStatus(label, "#4ade80");
-                } catch (err) {
-                    if (err.name === "AbortError") return;
-                    setStatus('No structure file available for "' + query + '".', "#f87171");
-                }
-            }
-
-            async function loadPreset(name) {
-                if (isBusy) return;
-                var preset = PRESETS[name];
-                if (!preset) return;
-
-                abortInFlight();
-                var cacheKey = preset.type + ":" + preset.query.toLowerCase();
-                var styleScript = preset.type === "pdb" ? DEFAULT_PROTEIN_STYLE : DEFAULT_SMALL_MOL_STYLE;
-
-                if (structureCache.has(cacheKey)) {
-                    loadInlineData(structureCache.get(cacheKey), styleScript);
-                    setStatus("Loaded preset: " + name, "#4ade80");
-                    return;
-                }
-
-                var controller = new AbortController();
-                activeController = controller;
-                setStatus("Loading preset: " + name + "...", "#93c5fd");
-
-                var url = preset.type === "pdb"
-                    ? "https://files.rcsb.org/download/" + preset.query + ".pdb"
-                    : "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(preset.query) + "/SDF?record_type=3d";
-
-                try {
-                    var text = await fetchText(url, controller.signal);
-                    if (activeController !== controller) return;
-                    structureCache.set(cacheKey, text);
-                    loadInlineData(text, styleScript);
-                    setStatus("Loaded preset: " + name, "#4ade80");
-                } catch (err) {
-                    if (err.name === "AbortError") return;
-                    setStatus("Failed to load preset " + name + " (" + err.message + ").", "#f87171");
-                }
-            }
-
-            function runHeavyScript(label, script) {
-                if (isBusy) return;
-                setHeavyBusy(true);
-                setStatus("Applying " + label + "...", "#93c5fd");
-                // Yield one frame so the browser paints the status & disabled state before JSmol computes
-                setTimeout(function () {
-                    try {
-                        Jmol.script(myJmol, script);
-                        setStatus("Applied: " + label, "#4ade80");
-                    } finally {
-                        setHeavyBusy(false);
-                    }
-                }, 40);
-            }
-
-            function toggleSpin() {
-                isSpinning = !isSpinning;
-                Jmol.script(myJmol, isSpinning ? "spin on;" : "spin off;");
-                updateSpinButton();
-            }
-
-            function updateSpinButton() {
-                var btn = document.getElementById("spin-btn");
-                if (btn) {
-                    if (isSpinning) {
-                        btn.innerHTML = "⏸ Pause Spin";
-                        btn.classList.add("active");
-                    } else {
-                        btn.innerHTML = "▶ Resume Spin";
-                        btn.classList.remove("active");
-                    }
-                }
-            }
-        </script>
-    </div>
-
-    <!-- Controls Panel Card -->
-    <div class="control-card">
-        <!-- Search Bar -->
-        <div class="search-container">
-            <input type="text" id="compound-input" class="search-input"
-                placeholder="Search PubChem (e.g. caffeine, glucose) or PDB ID (e.g. 1crn, 1hho)..."
-                onkeypress="if(event.key === 'Enter') loadMolecule();">
-            <button class="search-btn" onclick="loadMolecule()">Search</button>
-        </div>
-        <p id="status-msg" class="status-text"></p>
-
-        <!-- Presets -->
-        <div class="section-title">Presets</div>
-        <div class="btn-grid">
-            <button class="ctrl-btn" onclick="loadPreset('Aspirin')">Aspirin</button>
-            <button class="ctrl-btn" onclick="loadPreset('Caffeine')">Caffeine</button>
-            <button class="ctrl-btn" onclick="loadPreset('Benzene')">Benzene</button>
-            <button class="ctrl-btn" onclick="loadPreset('Ethanol')">Ethanol</button>
-            <button class="ctrl-btn" onclick="loadPreset('Water')">Water</button>
-            <button class="ctrl-btn" onclick="loadPreset('Crambin (Protein)')">Crambin (Protein)</button>
-        </div>
-
-        <hr class="divider">
-
-        <!-- Structure Style -->
-        <div class="section-title">Display Style</div>
-        <div class="btn-grid">
-            <button class="ctrl-btn" onclick="Jmol.script(myJmol, 'select all; cartoon off; wireframe 0.15; spacefill 23%;')">Ball &amp; Stick</button>
-            <button class="ctrl-btn" onclick="Jmol.script(myJmol, 'select all; cartoon off; wireframe off; spacefill 100%;')">Spacefill</button>
-            <button class="ctrl-btn" onclick="Jmol.script(myJmol, 'select all; cartoon off; spacefill off; wireframe 0.08;')">Wireframe</button>
-            <button class="ctrl-btn" title="Only for proteins/PDB models" onclick="runHeavyScript('Cartoons', 'select all; wireframe off; spacefill off; cartoon only; color structure;')">Cartoons (Proteins)</button>
-        </div>
-
-        <hr class="divider">
-
-        <!-- Coloring & Surfaces -->
-        <div class="section-title">Coloring &amp; Surface</div>
-        <div class="btn-grid">
-            <button class="ctrl-btn" title="Standard element colors (Carbon gray, Oxygen red, Nitrogen blue)" onclick="Jmol.script(myJmol, 'select all; color cpk; color bonds cpk;')">CPK Elements</button>
-            <button class="ctrl-btn" title="Color by partial charge / polarity (Red: negative, Blue: positive)" onclick="runHeavyScript('Polarity / Charge', 'calculate partialcharge; select all; color partialcharge;')">Polarity / Charge</button>
-            <button class="ctrl-btn" title="Clean monochrome representation" onclick="Jmol.script(myJmol, 'select all; color atoms cyan; color bonds gray;')">Cyan Monochrome</button>
-            <button class="ctrl-btn" title="Molecular Electrostatic Potential surface" onclick="runHeavyScript('MEP Surface', 'calculate partialcharge; isosurface vdw map mep; color isosurface translucent 0.4;')">MEP Surface</button>
-            <button class="ctrl-btn" onclick="Jmol.script(myJmol, 'isosurface off;')">Surface Off</button>
-        </div>
-
-        <hr class="divider">
-
-        <!-- Motion & Camera -->
-        <div class="section-title">Motion &amp; Camera</div>
-        <div class="btn-grid">
-            <button id="spin-btn" class="ctrl-btn active" onclick="toggleSpin()">⏸ Pause Spin</button>
-            <button class="ctrl-btn" onclick="Jmol.script(myJmol, 'reset; center;')">⌖ Reset Camera</button>
-        </div>
-    </div>
-
 </body>
 
 </html>

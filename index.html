@@ -5,64 +5,599 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
     <link rel="stylesheet" href="style.css">
-    <title>Welcome to 123Haiku's Website</title>
+    <title>123Haiku Lab · Interactive Tools &amp; 3D Studio</title>
+    <style>
+        /* Hero Feature Banner */
+        .hero-card {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 28px 30px;
+            margin-bottom: 24px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.16) 0%, rgba(15, 23, 42, 0.84) 48%, rgba(99, 102, 241, 0.18) 100%);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            backdrop-filter: blur(18px);
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .hero-copy {
+            max-width: 620px;
+        }
+
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: #7dd3fc;
+            font-size: 11.5px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .hero-title {
+            margin: 0 0 8px;
+            font-size: clamp(24px, 3.4vw, 32px);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            background: linear-gradient(90deg, #ffffff 0%, #bae6fd 55%, #c7d2fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-desc {
+            margin: 0;
+            font-size: 14.5px;
+            line-height: 1.55;
+            color: #94a3b8;
+        }
+
+        .hero-cta-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 20px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #0ea5e9, #6366f1);
+            color: #fff;
+            text-decoration: none;
+            box-shadow: 0 10px 30px rgba(56, 189, 248, 0.32);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .hero-cta-card:hover {
+            transform: translateY(-3px) scale(1.01);
+            box-shadow: 0 16px 38px rgba(99, 102, 241, 0.45);
+        }
+
+        .hero-cta-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.18);
+            display: grid;
+            place-items: center;
+            font-size: 22px;
+        }
+
+        .hero-cta-title {
+            display: block;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .hero-cta-sub {
+            display: block;
+            font-size: 12px;
+            opacity: 0.88;
+        }
+
+        /* 2-Column Bento Dashboard */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .bento-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .card-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            font-size: 16px;
+        }
+
+        .card-icon.green {
+            background: rgba(34, 197, 94, 0.16);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            color: #4ade80;
+        }
+
+        .card-icon.cyan {
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #38bdf8;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .card-sub {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Platform pills */
+        .platform-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .platform-tag {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            color: #94a3b8;
+        }
+
+        /* Downloader Input */
+        .dl-input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .dl-input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            background: var(--surface-inset);
+            color: #f8fafc;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .dl-input::placeholder {
+            color: #64748b;
+        }
+
+        .dl-input:focus {
+            border-color: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+        }
+
+        .dl-btn {
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #16a34a, #0ea5e9);
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(22, 163, 74, 0.28);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s;
+            white-space: nowrap;
+        }
+
+        .dl-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px rgba(14, 165, 233, 0.35);
+        }
+
+        .dl-btn:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        /* Progress Bar */
+        .progress-box {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: rgba(9, 15, 29, 0.65);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+        }
+
+        .progress-meta-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12.5px;
+            color: #cbd5e1;
+            margin-bottom: 7px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 9px;
+            background: rgba(30, 41, 59, 0.9);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #22c55e, #38bdf8);
+            border-radius: 999px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.5);
+        }
+
+        .dl-status {
+            margin: 10px 0 0;
+            min-height: 20px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .section-divider {
+            border: 0;
+            border-top: 1px solid rgba(148, 163, 184, 0.14);
+            margin: 18px 0;
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .list-title {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+
+        .refresh-btn {
+            padding: 5px 11px;
+            border-radius: 8px;
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid var(--border);
+            color: #cbd5e1;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .refresh-btn:hover {
+            border-color: var(--border-hover);
+            color: #fff;
+            background: rgba(30, 41, 59, 0.95);
+        }
+
+        .list-hint {
+            margin: 6px 0 0;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .video-list {
+            list-style: none;
+            padding: 0;
+            margin: 12px 0 0;
+            max-height: 260px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .video-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(9, 15, 29, 0.62);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            transition: border-color 0.18s ease, background 0.18s ease;
+        }
+
+        .video-item:hover {
+            border-color: rgba(56, 189, 248, 0.35);
+            background: rgba(15, 23, 42, 0.85);
+        }
+
+        .video-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .video-name {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #f1f5f9;
+            font-size: 13.5px;
+            font-weight: 500;
+        }
+
+        .video-meta {
+            display: block;
+            margin-top: 2px;
+            font-size: 11.5px;
+            color: #64748b;
+        }
+
+        .save-btn {
+            padding: 7px 14px;
+            border-radius: 9px;
+            border: none;
+            background: linear-gradient(135deg, #2563eb, #0ea5e9);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+        }
+
+        /* Raspberry Pi Telemetry Panel */
+        .metric-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .metric-tile {
+            padding: 13px 14px;
+            border-radius: 14px;
+            background: rgba(9, 15, 29, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .metric-tile.wide {
+            grid-column: 1 / -1;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .metric-value {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 15px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .metric-bar {
+            margin-top: 8px;
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(30, 41, 59, 0.9);
+            overflow: hidden;
+        }
+
+        .metric-bar-fill {
+            width: 0%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            transition: width 0.45s ease;
+        }
+
+        .quota-banner {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            font-size: 12.5px;
+            color: #cbd5e1;
+        }
+
+        .quota-val {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-weight: 700;
+            color: #7dd3fc;
+        }
+    </style>
 </head>
 <body>
-    <h1>Explore the features of website</h1>
-    <a href="jsmol.html" style="color: #60a5fa; text-decoration: none;">➜ JSmol 3D Molecular Viewer</a><br>
+    <div class="bg-ambient"></div>
+    <div class="bg-grid"></div>
 
-    <!-- Video Downloader Section -->
-    <div style="margin-top: 40px; padding: 24px; background: #25252b; border-radius: 8px; display: inline-block; box-shadow: 0 4px 16px rgba(0,0,0,0.4); max-width: 520px; width: 100%; text-align: left; box-sizing: border-box;">
-        <h3 style="margin-top: 0; color: #f0f0f0;">Online Video Downloader</h3>
+    <div class="page-shell">
+        <nav class="site-nav">
+            <a href="index.html" class="nav-brand">
+                <div class="brand-mark">⚡</div>
+                <div>
+                    <span class="brand-name">123Haiku Lab</span>
+                    <span class="brand-caption">Personal Web Tools &amp; Science Studio</span>
+                </div>
+            </a>
 
-        <div style="display: flex; gap: 8px;">
-            <input type="text" id="video-url-input" placeholder="Paste YouTube / Instagram / video URL..."
-                style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #444; background: #18181b; color: #fff; outline: none;" />
-            <button id="dl-btn" onclick="triggerDownload()"
-                style="padding: 10px 18px; font-weight: bold; border: none; border-radius: 6px; background: #16a34a; color: white; cursor: pointer;">
-                Download
-            </button>
-        </div>
-
-        <div id="progress-container" style="display: none; margin-top: 14px;">
-            <div style="display: flex; justify-content: space-between; font-size: 13px; color: #a1a1aa; margin-bottom: 4px;">
-                <span id="progress-text">Downloading: 0%</span>
-                <span id="progress-meta">Speed: -- | ETA: --</span>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link active">🏠 Home &amp; Tools</a>
+                <a href="jsmol.html" class="nav-link">⚛ 3D Molecular Studio</a>
             </div>
-            <div style="width: 100%; height: 8px; background: #33333d; border-radius: 4px; overflow: hidden;">
-                <div id="progress-bar" style="width: 0%; height: 100%; background: #22c55e; transition: width 0.3s ease;"></div>
+
+            <div class="status-pill">
+                <span id="nav-pi-dot" class="pulse-dot offline"></span>
+                <span id="pi-online-status">Checking Pi...</span>
             </div>
-        </div>
-        <p id="dl-status" style="margin-top: 10px; font-size: 14px; color: #a1a1aa;"></p>
+        </nav>
 
-        <hr style="border: 0; border-top: 1px solid #383842; margin: 18px 0;" />
-
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h4 style="margin: 0; color: #e4e4e7;">Completed Downloads</h4>
-            <button onclick="fetchCompletedVideos()"
-                style="background: none; border: 1px solid #555; color: #a1a1aa; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 12px;">Refresh</button>
-        </div>
-
-        <p id="list-hint" style="margin: 8px 0 0; font-size: 12px; color: #71717a;"></p>
-        <ul id="video-list" style="list-style: none; padding: 0; margin-top: 12px; max-height: 220px; overflow-y: auto;">
-            <li style="color: #71717a; font-size: 13px;">Loading completed files...</li>
-        </ul>
-
-        <!-- Raspberry Pi Stats Panel -->
-        <hr style="border: 0; border-top: 1px solid #383842; margin: 18px 0;" />
-        <div style="font-size: 13px; color: #a1a1aa;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <strong style="color: #e4e4e7;">Raspberry Pi Health</strong>
-                <span id="pi-online-status" style="color: #ef4444;">● Offline</span>
+        <!-- Hero Showcase -->
+        <section class="hero-card">
+            <div class="hero-copy">
+                <div class="hero-eyebrow">✨ Interactive Workspace</div>
+                <h1 class="hero-title">Explore 3D Molecules &amp; Cloud Media Tools</h1>
+                <p class="hero-desc">
+                    Visualize chemical compounds and PDB proteins in real-time HTML5 3D, or queue media downloads directly on a self-hosted Raspberry Pi node.
+                </p>
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                <div>CPU Temp: <span id="stat-temp" style="color: #fff;">--</span></div>
-                <div>CPU Usage: <span id="stat-cpu" style="color: #fff;">--</span></div>
-                <div>RAM: <span id="stat-ram" style="color: #fff;">--</span></div>
-                <div>Disk Free: <span id="stat-disk" style="color: #fff;">--</span></div>
-                <div>Your quota: <span id="stat-quota" style="color: #fff;">--</span></div>
-            </div>
-        </div>
+            <a href="jsmol.html" class="hero-cta-card">
+                <div class="hero-cta-icon">⚛</div>
+                <div>
+                    <span class="hero-cta-title">Launch JSmol 3D Studio →</span>
+                    <span class="hero-cta-sub">PubChem · RCSB PDB · MEP Surfaces</span>
+                </div>
+            </a>
+        </section>
+
+        <!-- Main Bento Dashboard -->
+        <main class="bento-grid">
+            <!-- Left: Online Video Downloader -->
+            <section class="glass-card">
+                <div class="card-header">
+                    <div class="card-title-group">
+                        <div class="card-icon green">⬇</div>
+                        <div>
+                            <h2 class="card-title">Online Video Downloader</h2>
+                            <p class="card-sub">Self-hosted media pipeline powered by Raspberry Pi</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="platform-row">
+                    <span class="platform-tag">YouTube</span>
+                    <span class="platform-tag">Instagram</span>
+                    <span class="platform-tag">TikTok</span>
+                    <span class="platform-tag">Bilibili</span>
+                    <span class="platform-tag">X / Twitter</span>
+                    <span class="platform-tag">Vimeo</span>
+                    <span class="platform-tag">Reddit</span>
+                    <span class="platform-tag">SoundCloud</span>
+                </div>
+
+                <div class="dl-input-row">
+                    <input type="text" id="video-url-input" class="dl-input"
+                        placeholder="Paste YouTube / Instagram / Bilibili / TikTok URL..."
+                        onkeypress="if(event.key === 'Enter') triggerDownload();" />
+                    <button id="dl-btn" class="dl-btn" onclick="triggerDownload()">
+                        Download
+                    </button>
+                </div>
+
+                <div id="progress-container" class="progress-box">
+                    <div class="progress-meta-row">
+                        <span id="progress-text">Downloading: 0%</span>
+                        <span id="progress-meta">Speed: -- | ETA: --</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="progress-bar" class="progress-fill"></div>
+                    </div>
+                </div>
+                <p id="dl-status" class="dl-status"></p>
+
+                <hr class="section-divider" />
+
+                <div class="list-header">
+                    <h3 class="list-title">Completed Downloads</h3>
+                    <button class="refresh-btn" onclick="fetchCompletedVideos()">↻ Refresh</button>
+                </div>
+                <p id="list-hint" class="list-hint"></p>
+
+                <ul id="video-list" class="video-list">
+                    <li style="color: #64748b; font-size: 13px; padding: 6px 2px;">Loading completed files...</li>
+                </ul>
+            </section>
+
+            <!-- Right: Raspberry Pi Live Telemetry -->
+            <aside class="glass-card">
+                <div class="card-header">
+                    <div class="card-title-group">
+                        <div class="card-icon cyan">🍓</div>
+                        <div>
+                            <h2 class="card-title">Raspberry Pi Telemetry</h2>
+                            <p class="card-sub">Live node health · auto-refreshes every 10s</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="metric-grid">
+                    <div class="metric-tile">
+                        <div class="metric-label">CPU Temp</div>
+                        <div id="stat-temp" class="metric-value">--</div>
+                        <div class="metric-bar"><div id="bar-temp" class="metric-bar-fill"></div></div>
+                    </div>
+                    <div class="metric-tile">
+                        <div class="metric-label">CPU Load</div>
+                        <div id="stat-cpu" class="metric-value">--</div>
+                        <div class="metric-bar"><div id="bar-cpu" class="metric-bar-fill"></div></div>
+                    </div>
+                    <div class="metric-tile wide">
+                        <div class="metric-label">Memory (RAM)</div>
+                        <div id="stat-ram" class="metric-value">--</div>
+                        <div class="metric-bar"><div id="bar-ram" class="metric-bar-fill"></div></div>
+                    </div>
+                    <div class="metric-tile wide">
+                        <div class="metric-label">Disk Storage</div>
+                        <div id="stat-disk" class="metric-value">--</div>
+                        <div class="metric-bar"><div id="bar-disk" class="metric-bar-fill"></div></div>
+                    </div>
+                </div>
+
+                <div class="quota-banner">
+                    <span>Your Daily Quota</span>
+                    <span id="stat-quota" class="quota-val">--</span>
+                </div>
+            </aside>
+        </main>
     </div>
 
     <script>
@@ -71,9 +606,6 @@
         // Public site: there is no key anywhere in this page.
         // All gating lives on the Pi: per-IP token bucket, per-IP daily
         // download quota, global concurrency cap, disk watermark.
-        // The browser only does two things: reject URLs that are obviously
-        // not video sites (fewer pointless requests reach the server), and
-        // translate 429/503 into one readable sentence.
         const ALLOWED_HOSTS = [
             "youtube.com", "youtu.be",
             "instagram.com",
@@ -84,19 +616,16 @@
             "reddit.com", "soundcloud.com", "bilibili.com",
         ];
 
-        // Same rule as the server, applied earlier to catch typos and pastes.
         function isAllowedHost(rawUrl) {
             let u;
             try { u = new URL(rawUrl); } catch { return false; }
             if (u.protocol !== "http:" && u.protocol !== "https:") return false;
-            // Refuse bare IP literals: 127.0.0.1 / 192.168.x / 169.254.x
             if (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.hostname)) return false;
             if (u.hostname.startsWith("[") || u.hostname.includes(":")) return false;
             const h = u.hostname.toLowerCase().replace(/\.$/, "");
             return ALLOWED_HOSTS.some(s => h === s || h.endsWith("." + s));
         }
 
-        // One human sentence for every non-2xx path.
         function explainStatus(res, data) {
             if (res.status === 429) {
                 const ra = res.headers.get("Retry-After");
@@ -111,32 +640,29 @@
 
         function createVideoListItem(v) {
             const li = document.createElement("li");
-            li.style.cssText = "display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #33333d;";
+            li.className = "video-item";
 
             const infoDiv = document.createElement("div");
-            infoDiv.style.cssText = "overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px;";
+            infoDiv.className = "video-info";
             infoDiv.title = v.filename;
 
             const nameSpan = document.createElement("span");
-            nameSpan.style.cssText = "color: #e4e4e7; font-size: 14px;";
+            nameSpan.className = "video-name";
             nameSpan.textContent = v.filename;
 
             const sizeSpan = document.createElement("span");
-            sizeSpan.style.cssText = "color: #71717a; font-size: 12px;";
+            sizeSpan.className = "video-meta";
             const age = (typeof v.age_min === "number")
                 ? (v.age_min < 60 ? `${v.age_min} min ago` : `${Math.round(v.age_min / 60)} h ago`)
                 : "";
-            sizeSpan.textContent = `${v.size_mb} MB${age ? " - " + age : ""} - auto-deletes`;
+            sizeSpan.textContent = `${v.size_mb} MB${age ? " · " + age : ""} · auto-deletes`;
 
             infoDiv.appendChild(nameSpan);
-            infoDiv.appendChild(document.createElement("br"));
             infoDiv.appendChild(sizeSpan);
 
             const saveBtn = document.createElement("button");
-            saveBtn.textContent = "Save";
-            saveBtn.style.cssText = "background: #2563eb; color: #fff; padding: 6px 12px; border-radius: 4px; border: none; font-size: 12px; font-weight: bold; cursor: pointer;";
-            // Top-level navigation: the browser handles Content-Disposition
-            // itself, so no fetch, no CORS, no redirect that fetch could eat.
+            saveBtn.className = "save-btn";
+            saveBtn.textContent = "⬇ Save";
             saveBtn.addEventListener("click", () => {
                 window.location.href = v.download_url.startsWith("http")
                     ? v.download_url
@@ -155,7 +681,7 @@
                 const res = await fetch(`${API_BASE}/api/videos?t=${Date.now()}`, { cache: "no-store" });
 
                 if (!res.ok) {
-                    listEl.innerHTML = `<li style="color: #ef4444; font-size: 13px;">${explainStatus(res, {})}</li>`;
+                    listEl.innerHTML = `<li style="color: #f87171; font-size: 13px; padding: 6px 2px;">${explainStatus(res, {})}</li>`;
                     return;
                 }
 
@@ -167,13 +693,13 @@
                 }
 
                 if (!data.videos || data.videos.length === 0) {
-                    listEl.innerHTML = `<li style="color: #71717a; font-size: 13px;">No files on the Pi right now. Paste a link above.</li>`;
+                    listEl.innerHTML = `<li style="color: #64748b; font-size: 13px; padding: 6px 2px;">No files on the Pi right now. Paste a link above.</li>`;
                     return;
                 }
 
                 data.videos.forEach(v => listEl.appendChild(createVideoListItem(v)));
             } catch (err) {
-                listEl.innerHTML = `<li style="color: #ef4444; font-size: 13px;">Failed to reach the Pi. It may be offline.</li>`;
+                listEl.innerHTML = `<li style="color: #f87171; font-size: 13px; padding: 6px 2px;">Failed to reach the Pi. It may be offline.</li>`;
             }
         }
 
@@ -192,7 +718,6 @@
                     const res = await fetch(`${API_BASE}/api/progress/${taskId}`, { cache: "no-store" });
 
                     if (res.status === 429) {
-                        // Read limiter: back off to one poll every 3s, no abort.
                         meta.innerText = "throttled, slowing down...";
                         return;
                     }
@@ -227,7 +752,7 @@
                     } else if (data.status === "error") {
                         clearInterval(interval);
                         status.innerText = "Download failed: " + (data.error || "unknown reason");
-                        status.style.color = "#ef4444";
+                        status.style.color = "#f87171";
                     }
                 } catch (e) {
                     if (++misses > 20) clearInterval(interval);
@@ -256,7 +781,7 @@
             btn.disabled = true;
             btn.style.opacity = "0.6";
             status.innerText = "Submitting...";
-            status.style.color = "#a1a1aa";
+            status.style.color = "#93c5fd";
 
             try {
                 const res = await fetch(`${API_BASE}/api/download`, {
@@ -267,7 +792,6 @@
 
                 const data = await res.json().catch(() => ({}));
                 if (res.ok && data.status === "already downloaded" && data.download_url) {
-                    // The file is already on the Pi; skip the download entirely.
                     input.value = "";
                     status.innerText = "That video is already on the Pi - click Save below.";
                     status.style.color = "#4ade80";
@@ -278,7 +802,7 @@
                     input.value = "";
                     if (typeof data.quota_left === "number") {
                         status.innerText = `Queued. You have ${data.quota_left} download(s) left today.`;
-                        status.style.color = "#a1a1aa";
+                        status.style.color = "#93c5fd";
                     }
                     pollProgress(data.task_id);
                 } else {
@@ -294,8 +818,23 @@
             }
         }
 
+        function setMetricBar(id, pct, warnAt, dangerAt) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+            el.style.width = `${clamped}%`;
+            if (dangerAt && clamped >= dangerAt) {
+                el.style.background = "linear-gradient(90deg, #f97316, #ef4444)";
+            } else if (warnAt && clamped >= warnAt) {
+                el.style.background = "linear-gradient(90deg, #facc15, #f97316)";
+            } else {
+                el.style.background = "linear-gradient(90deg, #38bdf8, #818cf8)";
+            }
+        }
+
         async function fetchPiStats() {
             const statusEl = document.getElementById("pi-online-status");
+            const dotEl = document.getElementById("nav-pi-dot");
             const tempEl = document.getElementById("stat-temp");
             const cpuEl = document.getElementById("stat-cpu");
             const ramEl = document.getElementById("stat-ram");
@@ -307,25 +846,39 @@
                 if (!res.ok) throw new Error("stats rejected");
 
                 const data = await res.json();
-                statusEl.innerText = "● Online";
-                statusEl.style.color = "#22c55e";
+                statusEl.innerText = "Pi Online";
+                statusEl.style.color = "#4ade80";
+                if (dotEl) dotEl.classList.remove("offline");
 
+                const temp = Number(data.cpu_temp_c) || 0;
                 tempEl.innerText = data.cpu_temp_c ? `${data.cpu_temp_c}°C` : "N/A";
+                setMetricBar("bar-temp", Math.min(100, (temp / 85) * 100), 65, 80);
+
+                const cpu = Number(data.cpu_usage_pct) || 0;
                 cpuEl.innerText = `${data.cpu_usage_pct ?? "--"}%`;
-                ramEl.innerText = `${data.ram_used_mb}MB / ${data.ram_total_mb}MB (${data.ram_pct}%)`;
-                diskEl.innerText = `${data.disk_free_gb}GB free / ${data.disk_total_gb}GB`;
+                setMetricBar("bar-cpu", cpu, 70, 90);
+
+                const ramPct = Number(data.ram_pct) || 0;
+                ramEl.innerText = `${data.ram_used_mb} MB / ${data.ram_total_mb} MB (${ramPct}%)`;
+                setMetricBar("bar-ram", ramPct, 75, 90);
+
+                const diskUsedPct = (data.disk_total_gb > 0)
+                    ? Math.round(((data.disk_total_gb - data.disk_free_gb) / data.disk_total_gb) * 100)
+                    : 0;
+                diskEl.innerText = `${data.disk_free_gb} GB free / ${data.disk_total_gb} GB`;
+                setMetricBar("bar-disk", diskUsedPct, 75, 90);
 
                 if (quotaEl && data.your_quota) {
                     quotaEl.innerText =
                         `${data.your_quota.downloads_left_today} / ${data.your_quota.downloads_per_day} left today`;
                 }
             } catch (err) {
-                statusEl.innerText = "● Offline";
-                statusEl.style.color = "#ef4444";
+                statusEl.innerText = "Pi Offline";
+                statusEl.style.color = "#f87171";
+                if (dotEl) dotEl.classList.add("offline");
             }
         }
 
-        // Initialize UI
         fetchCompletedVideos();
         fetchPiStats();
         setInterval(fetchPiStats, 10000);
