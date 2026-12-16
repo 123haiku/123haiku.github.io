@@ -19,85 +19,227 @@
 
     <div id="viewer-container">
         <script type="text/javascript">
+            // Disable JSmol telemetry iframe that triggers X-Frame-Options console errors
+            if (window.Jmol) {
+                Jmol._tracker = false;
+            }
+
+            var myJmol;
+            var isSpinning = true;
+            var activeController = null;
+            var isBusy = false;
+            var structureCache = new Map();
+
+            var PRESETS = {
+                "Aspirin": { type: "pubchem", query: "aspirin" },
+                "Caffeine": { type: "pubchem", query: "caffeine" },
+                "Benzene": { type: "pubchem", query: "benzene" },
+                "Ethanol": { type: "pubchem", query: "ethanol" },
+                "Water": { type: "pubchem", query: "water" },
+                "Crambin (Protein)": { type: "pdb", query: "1CRN" }
+            };
+
+            var DEFAULT_SMALL_MOL_STYLE = "select all; wireframe 0.15; spacefill 23%; color cpk; spin on; set antialiasDisplay true;";
+            var DEFAULT_PROTEIN_STYLE = "select all; cartoon only; color structure; spin on; set antialiasDisplay true;";
+
             var Info = {
                 serverURL: "https://chemapps.stolaf.edu/jmol/jsmol/php/jsmol.php",
                 use: "HTML5",
                 j2sPath: "j2s",
                 disableInitialConsole: true,
-                script: "set loadFormat 'https://files.rcsb.org/download/%FILE.pdb'; load :water; spin on; set antialiasDisplay true;"
+                script: "set antialiasDisplay true;",
+                readyFunction: function () {
+                    loadPreset("Water");
+                }
             };
 
-            var myJmol = Jmol.getApplet("myJmol", Info);
-            var isSpinning = true;
+            myJmol = Jmol.getApplet("myJmol", Info);
+
+            function setStatus(message, color) {
+                var statusEl = document.getElementById("status-msg");
+                if (!statusEl) return;
+                statusEl.innerText = message;
+                statusEl.style.color = color || "#93c5fd";
+            }
+
+            function setHeavyBusy(busy) {
+                isBusy = busy;
+                document.querySelectorAll(".ctrl-btn, .search-btn").forEach(function (btn) {
+                    btn.disabled = busy;
+                });
+            }
+
+            function abortInFlight() {
+                if (activeController) {
+                    activeController.abort();
+                    activeController = null;
+                }
+            }
+
+            async function fetchText(url, signal) {
+                var res = await fetch(url, { signal: signal });
+                if (!res.ok) {
+                    var err = new Error("HTTP " + res.status);
+                    err.status = res.status;
+                    throw err;
+                }
+                var text = await res.text();
+                if (!text || /^\s*</.test(text)) {
+                    throw new Error("Invalid structure format returned by server");
+                }
+                return text;
+            }
+
+            function loadInlineData(dataText, styleScript) {
+                var cleanData = dataText.replace(/\r\n/g, "\n").trim();
+                var script = 'load DATA "jmol_inline_data"\n' + cleanData + '\nend "jmol_inline_data"; ' + styleScript;
+                Jmol.script(myJmol, script);
+                isSpinning = true;
+                updateSpinButton();
+            }
 
             async function loadMolecule() {
-                var query = document.getElementById("compound-input").value.trim();
-                var statusEl = document.getElementById("status-msg");
+                if (isBusy) return;
+                var inputEl = document.getElementById("compound-input");
+                var query = inputEl ? inputEl.value.trim() : "";
                 if (!query) return;
+
+                abortInFlight();
+                var controller = new AbortController();
+                activeController = controller;
 
                 // If user typed a 4-character PDB code (e.g., 1CRN, 1HHO)
                 if (/^[0-9][a-zA-Z0-9]{3}$/i.test(query)) {
                     var pdbCode = query.toUpperCase();
-                    statusEl.innerText = `Fetching PDB entry "${pdbCode}" from RCSB...`;
-                    statusEl.style.color = "#93c5fd";
-                    var directPdb = `https://files.rcsb.org/download/${pdbCode}.pdb`;
-                    try {
-                        var checkRes = await fetch(directPdb, { method: "HEAD" });
-                        if (checkRes.ok) {
-                            Jmol.script(myJmol, `load ${directPdb}; select all; cartoon only; color structure; spin on; set antialiasDisplay true;`);
-                            isSpinning = true;
-                            updateSpinButton();
-                            statusEl.innerText = `Loaded PDB protein: ${pdbCode}`;
-                            statusEl.style.color = "#4ade80";
+                    var pdbCacheKey = "pdb:" + pdbCode;
+                    if (structureCache.has(pdbCacheKey)) {
+                        loadInlineData(structureCache.get(pdbCacheKey), DEFAULT_PROTEIN_STYLE);
+                        setStatus("Loaded PDB protein: " + pdbCode, "#4ade80");
+                        return;
+                    }
+
+                    setStatus('Fetching PDB entry "' + pdbCode + '" from RCSB...', "#93c5fd");
+                    var pdbUrls = [
+                        "https://files.rcsb.org/download/" + pdbCode + ".pdb",
+                        "https://files.rcsb.org/download/" + pdbCode + ".cif"
+                    ];
+                    for (var i = 0; i < pdbUrls.length; i++) {
+                        try {
+                            var pdbText = await fetchText(pdbUrls[i], controller.signal);
+                            if (activeController !== controller) return;
+                            structureCache.set(pdbCacheKey, pdbText);
+                            loadInlineData(pdbText, DEFAULT_PROTEIN_STYLE);
+                            setStatus("Loaded PDB protein: " + pdbCode, "#4ade80");
                             return;
+                        } catch (e) {
+                            if (e.name === "AbortError") return;
                         }
-                    } catch (e) {
-                        // Fall back to PubChem search
                     }
                 }
 
-                statusEl.innerText = `Searching PubChem for "${query}"...`;
-                statusEl.style.color = "#93c5fd";
+                var pubchemCacheKey = "pubchem:" + query.toLowerCase();
+                if (structureCache.has(pubchemCacheKey)) {
+                    var cached = structureCache.get(pubchemCacheKey);
+                    loadInlineData(cached.text, DEFAULT_SMALL_MOL_STYLE);
+                    setStatus(cached.label, "#4ade80");
+                    return;
+                }
 
-                const checkUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(query)}/cids/JSON`;
+                setStatus('Searching PubChem for "' + query + '"...', "#93c5fd");
+                var checkUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(query) + "/cids/JSON";
 
                 try {
-                    const res = await fetch(checkUrl);
+                    var res = await fetch(checkUrl, { signal: controller.signal });
+                    if (activeController !== controller) return;
                     if (!res.ok) {
-                        statusEl.innerText = `Compound "${query}" was not found in PubChem.`;
-                        statusEl.style.color = "#f87171";
+                        setStatus('Compound "' + query + '" was not found in PubChem.', "#f87171");
                         return;
                     }
 
-                    const data = await res.json();
-                    const cid = data.IdentifierList?.CID?.[0];
-
+                    var data = await res.json();
+                    var cid = data.IdentifierList && data.IdentifierList.CID && data.IdentifierList.CID[0];
                     if (!cid) {
-                        statusEl.innerText = `No valid structure found for "${query}".`;
-                        statusEl.style.color = "#f87171";
+                        setStatus('No valid structure found for "' + query + '".', "#f87171");
                         return;
                     }
 
-                    const jmolScript = `load :${cid}; select all; wireframe 0.15; spacefill 23%; color cpk; spin on; set antialiasDisplay true;`;
-                    Jmol.script(myJmol, jmolScript);
-                    isSpinning = true;
-                    updateSpinButton();
+                    setStatus('Downloading 3D structure for "' + query + '" (CID: ' + cid + ')...', "#93c5fd");
+                    var sdfText = null;
+                    var dimLabel = "3D";
+                    try {
+                        sdfText = await fetchText(
+                            "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + cid + "/SDF?record_type=3d",
+                            controller.signal
+                        );
+                    } catch (err3d) {
+                        if (err3d.name === "AbortError") return;
+                        // Fallback to 2D SDF when PubChem has no 3D conformer (e.g., large molecules like insulin)
+                        sdfText = await fetchText(
+                            "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + cid + "/SDF?record_type=2d",
+                            controller.signal
+                        );
+                        dimLabel = "2D";
+                    }
 
-                    statusEl.innerText = `Loaded: ${query} (CID: ${cid})`;
-                    statusEl.style.color = "#4ade80";
+                    if (activeController !== controller) return;
+                    var label = "Loaded: " + query + " (CID: " + cid + ", " + dimLabel + ")";
+                    structureCache.set(pubchemCacheKey, { text: sdfText, label: label });
+                    loadInlineData(sdfText, DEFAULT_SMALL_MOL_STYLE);
+                    setStatus(label, "#4ade80");
                 } catch (err) {
-                    statusEl.innerText = "Lookup failed. Check internet connection.";
-                    statusEl.style.color = "#f87171";
+                    if (err.name === "AbortError") return;
+                    setStatus('No structure file available for "' + query + '".', "#f87171");
                 }
             }
 
-            function loadPreset(name, script) {
-                var statusEl = document.getElementById("status-msg");
-                statusEl.innerText = `Loaded preset: ${name}`;
-                statusEl.style.color = "#4ade80";
-                Jmol.script(myJmol, script);
-                isSpinning = true;
-                updateSpinButton();
+            async function loadPreset(name) {
+                if (isBusy) return;
+                var preset = PRESETS[name];
+                if (!preset) return;
+
+                abortInFlight();
+                var cacheKey = preset.type + ":" + preset.query.toLowerCase();
+                var styleScript = preset.type === "pdb" ? DEFAULT_PROTEIN_STYLE : DEFAULT_SMALL_MOL_STYLE;
+
+                if (structureCache.has(cacheKey)) {
+                    loadInlineData(structureCache.get(cacheKey), styleScript);
+                    setStatus("Loaded preset: " + name, "#4ade80");
+                    return;
+                }
+
+                var controller = new AbortController();
+                activeController = controller;
+                setStatus("Loading preset: " + name + "...", "#93c5fd");
+
+                var url = preset.type === "pdb"
+                    ? "https://files.rcsb.org/download/" + preset.query + ".pdb"
+                    : "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(preset.query) + "/SDF?record_type=3d";
+
+                try {
+                    var text = await fetchText(url, controller.signal);
+                    if (activeController !== controller) return;
+                    structureCache.set(cacheKey, text);
+                    loadInlineData(text, styleScript);
+                    setStatus("Loaded preset: " + name, "#4ade80");
+                } catch (err) {
+                    if (err.name === "AbortError") return;
+                    setStatus("Failed to load preset " + name + " (" + err.message + ").", "#f87171");
+                }
+            }
+
+            function runHeavyScript(label, script) {
+                if (isBusy) return;
+                setHeavyBusy(true);
+                setStatus("Applying " + label + "...", "#93c5fd");
+                // Yield one frame so the browser paints the status & disabled state before JSmol computes
+                setTimeout(function () {
+                    try {
+                        Jmol.script(myJmol, script);
+                        setStatus("Applied: " + label, "#4ade80");
+                    } finally {
+                        setHeavyBusy(false);
+                    }
+                }, 40);
             }
 
             function toggleSpin() {
@@ -135,12 +277,12 @@
         <!-- Presets -->
         <div class="section-title">Presets</div>
         <div class="btn-grid">
-            <button class="ctrl-btn" onclick="loadPreset('Aspirin', 'load $aspirin; select all; wireframe 0.15; spacefill 23%; color cpk; spin on;')">Aspirin</button>
-            <button class="ctrl-btn" onclick="loadPreset('Caffeine', 'load $caffeine; select all; wireframe 0.15; spacefill 23%; color cpk; spin on;')">Caffeine</button>
-            <button class="ctrl-btn" onclick="loadPreset('Benzene', 'load $benzene; select all; wireframe 0.15; spacefill 23%; color cpk; spin on;')">Benzene</button>
-            <button class="ctrl-btn" onclick="loadPreset('Ethanol', 'load $ethanol; select all; wireframe 0.15; spacefill 23%; color cpk; spin on;')">Ethanol</button>
-            <button class="ctrl-btn" onclick="loadPreset('Water', 'load :water; select all; wireframe 0.15; spacefill 23%; color cpk; spin on;')">Water</button>
-            <button class="ctrl-btn" onclick="loadPreset('Crambin (Protein)', 'load https://files.rcsb.org/download/1CRN.pdb; select all; cartoon only; color structure; spin on;')">Crambin (Protein)</button>
+            <button class="ctrl-btn" onclick="loadPreset('Aspirin')">Aspirin</button>
+            <button class="ctrl-btn" onclick="loadPreset('Caffeine')">Caffeine</button>
+            <button class="ctrl-btn" onclick="loadPreset('Benzene')">Benzene</button>
+            <button class="ctrl-btn" onclick="loadPreset('Ethanol')">Ethanol</button>
+            <button class="ctrl-btn" onclick="loadPreset('Water')">Water</button>
+            <button class="ctrl-btn" onclick="loadPreset('Crambin (Protein)')">Crambin (Protein)</button>
         </div>
 
         <hr class="divider">
@@ -151,7 +293,7 @@
             <button class="ctrl-btn" onclick="Jmol.script(myJmol, 'select all; cartoon off; wireframe 0.15; spacefill 23%;')">Ball &amp; Stick</button>
             <button class="ctrl-btn" onclick="Jmol.script(myJmol, 'select all; cartoon off; wireframe off; spacefill 100%;')">Spacefill</button>
             <button class="ctrl-btn" onclick="Jmol.script(myJmol, 'select all; cartoon off; spacefill off; wireframe 0.08;')">Wireframe</button>
-            <button class="ctrl-btn" title="Only for proteins/PDB models" onclick="Jmol.script(myJmol, 'select all; wireframe off; spacefill off; cartoon only; color structure;')">Cartoons (Proteins)</button>
+            <button class="ctrl-btn" title="Only for proteins/PDB models" onclick="runHeavyScript('Cartoons', 'select all; wireframe off; spacefill off; cartoon only; color structure;')">Cartoons (Proteins)</button>
         </div>
 
         <hr class="divider">
@@ -160,9 +302,9 @@
         <div class="section-title">Coloring &amp; Surface</div>
         <div class="btn-grid">
             <button class="ctrl-btn" title="Standard element colors (Carbon gray, Oxygen red, Nitrogen blue)" onclick="Jmol.script(myJmol, 'select all; color cpk; color bonds cpk;')">CPK Elements</button>
-            <button class="ctrl-btn" title="Color by partial charge / polarity (Red: negative, Blue: positive)" onclick="Jmol.script(myJmol, 'calculate partialcharge; select all; color partialcharge;')">Polarity / Charge</button>
+            <button class="ctrl-btn" title="Color by partial charge / polarity (Red: negative, Blue: positive)" onclick="runHeavyScript('Polarity / Charge', 'calculate partialcharge; select all; color partialcharge;')">Polarity / Charge</button>
             <button class="ctrl-btn" title="Clean monochrome representation" onclick="Jmol.script(myJmol, 'select all; color atoms cyan; color bonds gray;')">Cyan Monochrome</button>
-            <button class="ctrl-btn" title="Molecular Electrostatic Potential surface" onclick="Jmol.script(myJmol, 'calculate partialcharge; isosurface vdw map mep; color isosurface translucent 0.4;')">MEP Surface</button>
+            <button class="ctrl-btn" title="Molecular Electrostatic Potential surface" onclick="runHeavyScript('MEP Surface', 'calculate partialcharge; isosurface vdw map mep; color isosurface translucent 0.4;')">MEP Surface</button>
             <button class="ctrl-btn" onclick="Jmol.script(myJmol, 'isosurface off;')">Surface Off</button>
         </div>
 
