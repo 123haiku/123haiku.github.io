@@ -4,27 +4,25 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Molecular Viewer - 123haiku</title>
+    <title>JSmol 3D Viewer - 123haiku</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111114'/%3E%3Cpolygon points='16,6 25,11 25,21 16,26 7,21 7,11' fill='none' stroke='%23fafafa' stroke-width='2.2'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
     <script type="text/javascript" src="JSmol.min.js"></script>
     <style>
         .viewer-layout {
             display: grid;
-            grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+            grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr);
             gap: 20px;
             align-items: start;
         }
 
-        @media (max-width: 920px) {
+        @media (max-width: 860px) {
             .viewer-layout {
                 grid-template-columns: 1fr;
             }
         }
 
-        /* Viewport Stage */
         .viewer-frame {
-            position: relative;
             border-radius: 8px;
             overflow: hidden;
             background: #09090b;
@@ -35,194 +33,19 @@
             min-height: 360px;
         }
 
-        .viewer-frame.light-stage {
-            background: #f8fafc;
-            border-color: #d4d4d8;
-        }
-
         #viewer-container {
-            position: relative;
-            z-index: 1;
             display: flex;
             justify-content: center;
             align-items: center;
             width: 100%;
         }
 
-        /* Minimal HUD over canvas */
-        .hud-top-left {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            z-index: 9999;
-            pointer-events: none;
+        .viewport-actions {
             display: flex;
-            flex-direction: column;
-            gap: 2px;
-            padding: 6px 10px;
-            border-radius: 6px;
-            background: rgba(9, 9, 11, 0.88);
-            border: 1px solid var(--border-strong);
-        }
-
-        .hud-mol-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .hud-mol-name {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        .hud-mol-formula {
-            font-family: var(--mono);
-            font-size: 11px;
-            padding: 1px 5px;
-            border-radius: 4px;
-            background: #1c1c21;
-            color: #d4d4d8;
-            border: 1px solid var(--border-strong);
-        }
-
-        .hud-mol-tag {
-            font-size: 11px;
-            color: var(--text-muted);
-        }
-
-        .hud-top-right {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            z-index: 9999;
-            pointer-events: none;
-            padding: 4px 8px;
-            border-radius: 5px;
-            background: rgba(9, 9, 11, 0.85);
-            border: 1px solid var(--border);
-            font-size: 11px;
-            color: var(--text-muted);
-        }
-
-        /* Lightweight Loading Overlay */
-        .loader-overlay {
-            position: absolute;
-            inset: 0;
-            z-index: 10000;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            background: rgba(9, 9, 11, 0.78);
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.15s ease;
-        }
-
-        .loader-overlay.visible {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .spinner {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            border: 2px solid #27272a;
-            border-top-color: #fafafa;
-            animation: spin 0.7s linear infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        .loader-label {
-            font-family: var(--mono);
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
-
-        /* Viewport Dock */
-        .viewport-dock {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
             gap: 8px;
             margin-top: 12px;
         }
 
-        .dock-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-
-        .dock-btn {
-            padding: 6px 11px;
-            border-radius: 6px;
-            background: var(--inset);
-            border: 1px solid var(--border-strong);
-            color: var(--text-secondary);
-            font-size: 12.5px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
-        }
-
-        .dock-btn:hover:not(:disabled) {
-            color: var(--text);
-            border-color: var(--text-muted);
-            background: var(--surface-hover);
-        }
-
-        .dock-btn.active {
-            background: #27272a;
-            border-color: #52525b;
-            color: var(--text);
-        }
-
-        .dock-btn:disabled {
-            opacity: 0.45;
-            cursor: wait;
-        }
-
-        .speed-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-top: 10px;
-            padding: 8px 11px;
-            border-radius: 7px;
-            background: var(--inset);
-            border: 1px solid var(--border);
-        }
-
-        .speed-row label {
-            font-size: 12px;
-            color: var(--text-secondary);
-            white-space: nowrap;
-        }
-
-        .speed-row input[type="range"] {
-            flex: 1;
-            accent-color: #e4e4e7;
-            cursor: pointer;
-        }
-
-        .speed-val {
-            font-family: var(--mono);
-            font-size: 11.5px;
-            color: var(--text);
-            min-width: 36px;
-            text-align: right;
-        }
-
-        /* Controls Panel */
         .search-container {
             display: flex;
             gap: 8px;
@@ -238,7 +61,6 @@
             color: var(--text);
             font-size: 13.5px;
             outline: none;
-            transition: border-color 0.15s ease;
         }
 
         .search-input::placeholder {
@@ -258,7 +80,6 @@
             border: none;
             border-radius: 7px;
             cursor: pointer;
-            transition: opacity 0.15s ease;
         }
 
         .search-btn:hover:not(:disabled) {
@@ -270,33 +91,18 @@
             cursor: wait;
         }
 
-        .status-bar {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-height: 22px;
-            margin: 10px 0 14px;
-            padding: 6px 10px;
-            border-radius: 6px;
-            background: var(--inset);
-            border: 1px solid var(--border);
+        .status-text {
+            min-height: 18px;
+            margin: 10px 0 0;
             font-family: var(--mono);
             font-size: 12px;
             color: var(--text-secondary);
         }
 
-        .status-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--text-muted);
-            flex-shrink: 0;
-        }
-
-        .status-text {
-            margin: 0;
-            line-height: 1.3;
-            word-break: break-word;
+        .divider {
+            border: 0;
+            border-top: 1px solid var(--border);
+            margin: 16px 0;
         }
 
         .section-title {
@@ -305,78 +111,9 @@
             text-transform: uppercase;
             letter-spacing: 0.06em;
             color: var(--text-muted);
-            margin: 16px 0 8px;
+            margin: 0 0 8px;
         }
 
-        .divider {
-            border: 0;
-            border-top: 1px solid var(--border);
-            margin: 14px 0 0;
-        }
-
-        /* Preset Grid */
-        .preset-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px;
-        }
-
-        .preset-card {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 3px;
-            padding: 9px 11px;
-            border-radius: 7px;
-            background: var(--inset);
-            border: 1px solid var(--border);
-            color: var(--text);
-            cursor: pointer;
-            text-align: left;
-            transition: border-color 0.12s ease, background-color 0.12s ease;
-        }
-
-        .preset-card:hover:not(:disabled) {
-            background: var(--surface-hover);
-            border-color: var(--border-strong);
-        }
-
-        .preset-card.active {
-            background: #1c1c21;
-            border-color: #71717a;
-        }
-
-        .preset-card:disabled {
-            opacity: 0.45;
-            cursor: wait;
-        }
-
-        .preset-top {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-        }
-
-        .preset-name {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        .preset-formula {
-            font-family: var(--mono);
-            font-size: 11px;
-            color: var(--text-secondary);
-        }
-
-        .preset-sub {
-            font-size: 11px;
-            color: var(--text-muted);
-        }
-
-        /* Style & Color Controls */
         .btn-grid {
             display: flex;
             flex-wrap: wrap;
@@ -384,10 +121,7 @@
         }
 
         .ctrl-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 7px 11px;
+            padding: 7px 12px;
             font-size: 12.5px;
             font-weight: 500;
             color: var(--text-secondary);
@@ -414,58 +148,24 @@
             opacity: 0.45;
             cursor: wait;
         }
-
-        .swatch {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            display: inline-block;
-        }
     </style>
 </head>
 
 <body>
     <header class="site-header">
         <nav class="site-nav">
-            <div class="nav-left">
-                <a href="index.html" class="nav-brand">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-                        <polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/>
-                        <circle cx="12" cy="12" r="2.5"/>
-                    </svg>
-                    <span>123haiku</span>
-                </a>
-                <div class="nav-links">
-                    <a href="index.html" class="nav-link">Overview</a>
-                    <a href="jsmol.html" class="nav-link active">Molecular Viewer</a>
-                </div>
-            </div>
-            <div class="status-pill">
-                <span class="status-indicator"></span>
-                <span>JSmol HTML5 / Cached</span>
+            <a href="index.html" class="nav-brand">123haiku</a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Video Downloader</a>
+                <a href="jsmol.html" class="nav-link active">JSmol 3D Viewer</a>
             </div>
         </nav>
     </header>
 
     <div class="page-shell">
         <main class="viewer-layout">
-            <!-- Left: 3D Stage -->
             <section class="panel">
-                <div id="viewer-frame" class="viewer-frame">
-                    <div class="hud-top-left">
-                        <div class="hud-mol-row">
-                            <span id="hud-name" class="hud-mol-name">Water</span>
-                            <span id="hud-formula" class="hud-mol-formula">H2O</span>
-                        </div>
-                        <span id="hud-tag" class="hud-mol-tag">Polar Solvent</span>
-                    </div>
-                    <div class="hud-top-right">Drag: rotate / Scroll: zoom</div>
-
-                    <div id="loader-overlay" class="loader-overlay visible">
-                        <div class="spinner"></div>
-                        <div id="loader-label" class="loader-label">Initializing...</div>
-                    </div>
-
+                <div class="viewer-frame">
                     <div id="viewer-container">
                         <script type="text/javascript">
                             if (window.Jmol) {
@@ -474,20 +174,17 @@
 
                             var myJmol;
                             var isSpinning = true;
-                            var showLabels = false;
-                            var isLightStage = false;
-                            var currentSpinSpeed = 20;
                             var activeController = null;
                             var isBusy = false;
                             var structureCache = new Map();
 
                             var PRESETS = {
-                                "Aspirin": { type: "pubchem", query: "aspirin", formula: "C9H8O4", tag: "Analgesic / NSAID" },
-                                "Caffeine": { type: "pubchem", query: "caffeine", formula: "C8H10N4O2", tag: "Alkaloid Stimulant" },
-                                "Benzene": { type: "pubchem", query: "benzene", formula: "C6H6", tag: "Aromatic Hydrocarbon" },
-                                "Ethanol": { type: "pubchem", query: "ethanol", formula: "C2H6O", tag: "Primary Alcohol" },
-                                "Water": { type: "pubchem", query: "water", formula: "H2O", tag: "Polar Solvent" },
-                                "Crambin (Protein)": { type: "pdb", query: "1CRN", formula: "1CRN", tag: "Plant Seed Protein (46 aa)" }
+                                "Aspirin": { type: "pubchem", query: "aspirin" },
+                                "Caffeine": { type: "pubchem", query: "caffeine" },
+                                "Benzene": { type: "pubchem", query: "benzene" },
+                                "Ethanol": { type: "pubchem", query: "ethanol" },
+                                "Water": { type: "pubchem", query: "water" },
+                                "Crambin (Protein)": { type: "pdb", query: "1CRN" }
                             };
 
                             var LIGHTING_SCRIPT = "set ambientPercent 38; set diffusePercent 82; set specularPower 70; set specularPercent 50; set antialiasDisplay false; set spinFps 20;";
@@ -515,45 +212,20 @@
 
                             function setStatus(message, color) {
                                 var statusEl = document.getElementById("status-msg");
-                                var dotEl = document.getElementById("status-dot");
-                                if (statusEl) {
-                                    statusEl.innerText = message;
-                                    statusEl.style.color = color || "#a1a1aa";
-                                }
-                                if (dotEl) {
-                                    dotEl.style.background = color || "#71717a";
-                                }
-                            }
-
-                            function setLoader(visible, label) {
-                                var overlay = document.getElementById("loader-overlay");
-                                var labelEl = document.getElementById("loader-label");
-                                if (labelEl && label) labelEl.innerText = label;
-                                if (overlay) overlay.classList.toggle("visible", !!visible);
-                            }
-
-                            function updateHud(name, formula, tag) {
-                                var n = document.getElementById("hud-name");
-                                var f = document.getElementById("hud-formula");
-                                var t = document.getElementById("hud-tag");
-                                if (n) n.innerText = name;
-                                if (f) {
-                                    f.innerText = formula || "3D";
-                                    f.style.display = formula ? "inline-block" : "none";
-                                }
-                                if (t) t.innerText = tag || "3D Structure";
+                                if (!statusEl) return;
+                                statusEl.innerText = message;
+                                statusEl.style.color = color || "#a1a1aa";
                             }
 
                             function setActiveInGroup(selector, activeVal, attrName) {
                                 document.querySelectorAll(selector).forEach(function (el) {
-                                    var val = attrName ? el.getAttribute(attrName) : el.id;
-                                    el.classList.toggle("active", val === activeVal);
+                                    el.classList.toggle("active", el.getAttribute(attrName) === activeVal);
                                 });
                             }
 
                             function setHeavyBusy(busy) {
                                 isBusy = busy;
-                                document.querySelectorAll(".ctrl-btn, .search-btn, .preset-card, .dock-btn").forEach(function (btn) {
+                                document.querySelectorAll(".ctrl-btn, .search-btn").forEach(function (btn) {
                                     btn.disabled = busy;
                                 });
                             }
@@ -574,24 +246,15 @@
                                 }
                                 var text = await res.text();
                                 if (!text || /^\s*</.test(text)) {
-                                    throw new Error("Invalid structure format returned by server");
+                                    throw new Error("Invalid structure format");
                                 }
                                 return text;
                             }
 
-                            function getBgScript() {
-                                return isLightStage ? "background [xf8fafc];" : "background [x09090b];";
-                            }
-
-                            function getSpinScript() {
-                                return isSpinning ? ("set spinY " + currentSpinSpeed + "; spin on;") : "spin off;";
-                            }
-
                             function loadInlineData(dataText, styleScript) {
                                 var cleanData = dataText.replace(/\r\n/g, "\n").trim();
-                                var labelColor = isLightStage ? "[x09090b]" : "[xfafafa]";
-                                var labelCmd = showLabels ? ("select all; label %e; color labels " + labelColor + "; font labels 13 sansserif bold;") : "label off;";
-                                var script = 'load DATA "jmol_inline_data"\n' + cleanData + '\nend "jmol_inline_data"; ' + getBgScript() + " " + styleScript + " " + labelCmd + " " + getSpinScript();
+                                var spinCmd = isSpinning ? "spin on;" : "spin off;";
+                                var script = 'load DATA "jmol_inline_data"\n' + cleanData + '\nend "jmol_inline_data"; background [x09090b]; ' + styleScript + " " + spinCmd;
                                 Jmol.script(myJmol, script);
                                 updateSpinButton();
                             }
@@ -603,7 +266,7 @@
                                 if (!query) return;
 
                                 abortInFlight();
-                                setActiveInGroup(".preset-card", null, "data-preset");
+                                setActiveInGroup(".preset-btn", null, "data-preset");
                                 var controller = new AbortController();
                                 activeController = controller;
 
@@ -612,14 +275,12 @@
                                     var pdbCacheKey = "pdb:" + pdbCode;
                                     if (structureCache.has(pdbCacheKey)) {
                                         loadInlineData(structureCache.get(pdbCacheKey), DEFAULT_PROTEIN_STYLE);
-                                        updateHud(pdbCode, "PDB", "RCSB Protein Structure");
                                         setActiveInGroup(".style-btn", "cartoon", "data-style");
-                                        setStatus("Loaded PDB: " + pdbCode + " (cached)", "#22c55e");
+                                        setStatus("Loaded PDB: " + pdbCode, "#22c55e");
                                         return;
                                     }
 
                                     setStatus('Fetching PDB "' + pdbCode + '"...', "#a1a1aa");
-                                    setLoader(true, "Fetching " + pdbCode + "...");
                                     var pdbUrls = [
                                         "https://files.rcsb.org/download/" + pdbCode + ".pdb",
                                         "https://files.rcsb.org/download/" + pdbCode + ".cif"
@@ -630,30 +291,25 @@
                                             if (activeController !== controller) return;
                                             structureCache.set(pdbCacheKey, pdbText);
                                             loadInlineData(pdbText, DEFAULT_PROTEIN_STYLE);
-                                            updateHud(pdbCode, "PDB", "RCSB Protein Structure");
                                             setActiveInGroup(".style-btn", "cartoon", "data-style");
                                             setStatus("Loaded PDB: " + pdbCode, "#22c55e");
-                                            setLoader(false);
                                             return;
                                         } catch (e) {
-                                            if (e.name === "AbortError") { setLoader(false); return; }
+                                            if (e.name === "AbortError") return;
                                         }
                                     }
-                                    setLoader(false);
                                 }
 
                                 var pubchemCacheKey = "pubchem:" + query.toLowerCase();
                                 if (structureCache.has(pubchemCacheKey)) {
                                     var cached = structureCache.get(pubchemCacheKey);
                                     loadInlineData(cached.text, DEFAULT_SMALL_MOL_STYLE);
-                                    updateHud(query, "CID " + cached.cid, "PubChem " + cached.dim);
                                     setActiveInGroup(".style-btn", "ballstick", "data-style");
                                     setStatus(cached.label, "#22c55e");
                                     return;
                                 }
 
                                 setStatus('Searching PubChem for "' + query + '"...', "#a1a1aa");
-                                setLoader(true, "Searching PubChem...");
                                 var checkUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(query) + "/cids/JSON";
 
                                 try {
@@ -661,7 +317,6 @@
                                     if (activeController !== controller) return;
                                     if (!res.ok) {
                                         setStatus('Compound "' + query + '" not found in PubChem.', "#ef4444");
-                                        setLoader(false);
                                         return;
                                     }
 
@@ -669,11 +324,9 @@
                                     var cid = data.IdentifierList && data.IdentifierList.CID && data.IdentifierList.CID[0];
                                     if (!cid) {
                                         setStatus('No valid structure found for "' + query + '".', "#ef4444");
-                                        setLoader(false);
                                         return;
                                     }
 
-                                    setStatus('Downloading "' + query + '" (CID: ' + cid + ')...', "#a1a1aa");
                                     var sdfText = null;
                                     var dimLabel = "3D";
                                     try {
@@ -682,7 +335,7 @@
                                             controller.signal
                                         );
                                     } catch (err3d) {
-                                        if (err3d.name === "AbortError") { setLoader(false); return; }
+                                        if (err3d.name === "AbortError") return;
                                         sdfText = await fetchText(
                                             "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + cid + "/SDF?record_type=2d",
                                             controller.signal
@@ -692,16 +345,13 @@
 
                                     if (activeController !== controller) return;
                                     var label = "Loaded: " + query + " (CID: " + cid + ", " + dimLabel + ")";
-                                    structureCache.set(pubchemCacheKey, { text: sdfText, label: label, cid: cid, dim: dimLabel });
+                                    structureCache.set(pubchemCacheKey, { text: sdfText, label: label });
                                     loadInlineData(sdfText, DEFAULT_SMALL_MOL_STYLE);
-                                    updateHud(query, "CID " + cid, "PubChem " + dimLabel);
                                     setActiveInGroup(".style-btn", "ballstick", "data-style");
                                     setStatus(label, "#22c55e");
                                 } catch (err) {
                                     if (err.name === "AbortError") return;
                                     setStatus('No structure available for "' + query + '".', "#ef4444");
-                                } finally {
-                                    setLoader(false);
                                 }
                             }
 
@@ -711,25 +361,22 @@
                                 if (!preset) return;
 
                                 abortInFlight();
-                                setActiveInGroup(".preset-card", name, "data-preset");
+                                setActiveInGroup(".preset-btn", name, "data-preset");
                                 var cacheKey = preset.type + ":" + preset.query.toLowerCase();
                                 var styleScript = preset.type === "pdb" ? DEFAULT_PROTEIN_STYLE : DEFAULT_SMALL_MOL_STYLE;
                                 var defaultStyleKey = preset.type === "pdb" ? "cartoon" : "ballstick";
 
                                 if (structureCache.has(cacheKey)) {
                                     loadInlineData(structureCache.get(cacheKey), styleScript);
-                                    updateHud(name, preset.formula, preset.tag);
                                     setActiveInGroup(".style-btn", defaultStyleKey, "data-style");
                                     setActiveInGroup(".color-btn", "cpk", "data-color");
-                                    setStatus("Loaded preset: " + name + " (cached)", "#22c55e");
-                                    setLoader(false);
+                                    setStatus("Loaded preset: " + name, "#22c55e");
                                     return;
                                 }
 
                                 var controller = new AbortController();
                                 activeController = controller;
-                                setStatus("Loading preset: " + name + "...", "#a1a1aa");
-                                setLoader(true, "Loading " + name + "...");
+                                setStatus("Loading " + name + "...", "#a1a1aa");
 
                                 var url = preset.type === "pdb"
                                     ? "https://files.rcsb.org/download/" + preset.query + ".pdb"
@@ -740,15 +387,12 @@
                                     if (activeController !== controller) return;
                                     structureCache.set(cacheKey, text);
                                     loadInlineData(text, styleScript);
-                                    updateHud(name, preset.formula, preset.tag);
                                     setActiveInGroup(".style-btn", defaultStyleKey, "data-style");
                                     setActiveInGroup(".color-btn", "cpk", "data-color");
                                     setStatus("Loaded preset: " + name, "#22c55e");
                                 } catch (err) {
                                     if (err.name === "AbortError") return;
                                     setStatus("Failed to load " + name + " (" + err.message + ").", "#ef4444");
-                                } finally {
-                                    setLoader(false);
                                 }
                             }
 
@@ -759,7 +403,6 @@
                                     runHeavyScript("Cartoons", script);
                                 } else {
                                     Jmol.script(myJmol, script);
-                                    setStatus("Style updated", "#22c55e");
                                 }
                             }
 
@@ -770,39 +413,27 @@
                                     runHeavyScript(label, script);
                                 } else {
                                     Jmol.script(myJmol, script);
-                                    setStatus("Applied: " + label, "#22c55e");
                                 }
                             }
 
                             function runHeavyScript(label, script) {
                                 if (isBusy) return;
                                 setHeavyBusy(true);
-                                setStatus("Applying " + label + "...", "#a1a1aa");
-                                setLoader(true, "Calculating " + label + "...");
+                                setStatus("Calculating " + label + "...", "#a1a1aa");
                                 setTimeout(function () {
                                     try {
                                         Jmol.script(myJmol, script);
                                         setStatus("Applied: " + label, "#22c55e");
                                     } finally {
-                                        setLoader(false);
                                         setHeavyBusy(false);
                                     }
-                                }, 45);
+                                }, 40);
                             }
 
                             function toggleSpin() {
                                 isSpinning = !isSpinning;
-                                Jmol.script(myJmol, getSpinScript());
+                                Jmol.script(myJmol, isSpinning ? "spin on;" : "spin off;");
                                 updateSpinButton();
-                            }
-
-                            function updateSpinSpeed(val) {
-                                currentSpinSpeed = parseInt(val, 10) || 20;
-                                var label = document.getElementById("spin-speed-val");
-                                if (label) label.innerText = currentSpinSpeed + " deg/s";
-                                if (isSpinning) {
-                                    Jmol.script(myJmol, "set spinY " + currentSpinSpeed + "; spin on;");
-                                }
                             }
 
                             function updateSpinButton() {
@@ -811,65 +442,16 @@
                                 btn.textContent = isSpinning ? "Pause Spin" : "Resume Spin";
                                 btn.classList.toggle("active", isSpinning);
                             }
-
-                            function toggleLabels() {
-                                showLabels = !showLabels;
-                                var btn = document.getElementById("label-btn");
-                                if (btn) btn.classList.toggle("active", showLabels);
-                                var labelColor = isLightStage ? "[x09090b]" : "[xfafafa]";
-                                Jmol.script(myJmol, showLabels
-                                    ? ("select all; label %e; color labels " + labelColor + "; font labels 13 sansserif bold;")
-                                    : "label off;");
-                            }
-
-                            function toggleStageTheme() {
-                                isLightStage = !isLightStage;
-                                var frame = document.getElementById("viewer-frame");
-                                var btn = document.getElementById("theme-btn");
-                                if (frame) frame.classList.toggle("light-stage", isLightStage);
-                                if (btn) btn.textContent = isLightStage ? "Dark BG" : "Light BG";
-                                var labelFix = showLabels ? ("color labels " + (isLightStage ? "[x09090b];" : "[xfafafa];")) : "";
-                                Jmol.script(myJmol, getBgScript() + " " + labelFix);
-                            }
-
-                            function downloadSnapshot() {
-                                var canvas = document.querySelector("#viewer-container canvas");
-                                if (!canvas) {
-                                    setStatus("Canvas not ready.", "#ef4444");
-                                    return;
-                                }
-                                var name = (document.getElementById("hud-name")?.innerText || "molecule").replace(/[^a-z0-9_-]/gi, "_");
-                                var link = document.createElement("a");
-                                link.download = name + "_3d.png";
-                                link.href = canvas.toDataURL("image/png");
-                                link.click();
-                                setStatus("Saved: " + name + "_3d.png", "#22c55e");
-                            }
                         </script>
                     </div>
                 </div>
 
-                <!-- Viewport Controls -->
-                <div class="viewport-dock">
-                    <div class="dock-group">
-                        <button id="spin-btn" class="dock-btn active" onclick="toggleSpin()">Pause Spin</button>
-                        <button id="label-btn" class="dock-btn" onclick="toggleLabels()">Atom Labels</button>
-                        <button id="theme-btn" class="dock-btn" onclick="toggleStageTheme()">Light BG</button>
-                    </div>
-                    <div class="dock-group">
-                        <button class="dock-btn" onclick="Jmol.script(myJmol, 'reset; center;')">Reset View</button>
-                        <button class="dock-btn" onclick="downloadSnapshot()">Export PNG</button>
-                    </div>
-                </div>
-
-                <div class="speed-row">
-                    <label for="spin-speed">Rotation Speed</label>
-                    <input id="spin-speed" type="range" min="5" max="60" value="20" oninput="updateSpinSpeed(this.value)">
-                    <span id="spin-speed-val" class="speed-val">20 deg/s</span>
+                <div class="viewport-actions">
+                    <button id="spin-btn" class="ctrl-btn active" onclick="toggleSpin()">Pause Spin</button>
+                    <button class="ctrl-btn" onclick="Jmol.script(myJmol, 'reset; center;')">Reset Camera</button>
                 </div>
             </section>
 
-            <!-- Right: Controls -->
             <aside class="panel">
                 <div class="search-container">
                     <input type="text" id="compound-input" class="search-input"
@@ -877,56 +459,18 @@
                         onkeypress="if(event.key === 'Enter') loadMolecule();">
                     <button class="search-btn" onclick="loadMolecule()">Search</button>
                 </div>
+                <p id="status-msg" class="status-text"></p>
 
-                <div class="status-bar">
-                    <span id="status-dot" class="status-dot"></span>
-                    <p id="status-msg" class="status-text">Initializing viewer...</p>
-                </div>
+                <hr class="divider">
 
                 <div class="section-title">Presets</div>
-                <div class="preset-grid">
-                    <button class="preset-card" data-preset="Aspirin" onclick="loadPreset('Aspirin')">
-                        <div class="preset-top">
-                            <span class="preset-name">Aspirin</span>
-                            <span class="preset-formula">C9H8O4</span>
-                        </div>
-                        <span class="preset-sub">Analgesic / NSAID</span>
-                    </button>
-                    <button class="preset-card" data-preset="Caffeine" onclick="loadPreset('Caffeine')">
-                        <div class="preset-top">
-                            <span class="preset-name">Caffeine</span>
-                            <span class="preset-formula">C8H10N4O2</span>
-                        </div>
-                        <span class="preset-sub">Alkaloid Stimulant</span>
-                    </button>
-                    <button class="preset-card" data-preset="Benzene" onclick="loadPreset('Benzene')">
-                        <div class="preset-top">
-                            <span class="preset-name">Benzene</span>
-                            <span class="preset-formula">C6H6</span>
-                        </div>
-                        <span class="preset-sub">Aromatic Ring</span>
-                    </button>
-                    <button class="preset-card" data-preset="Ethanol" onclick="loadPreset('Ethanol')">
-                        <div class="preset-top">
-                            <span class="preset-name">Ethanol</span>
-                            <span class="preset-formula">C2H6O</span>
-                        </div>
-                        <span class="preset-sub">Primary Alcohol</span>
-                    </button>
-                    <button class="preset-card active" data-preset="Water" onclick="loadPreset('Water')">
-                        <div class="preset-top">
-                            <span class="preset-name">Water</span>
-                            <span class="preset-formula">H2O</span>
-                        </div>
-                        <span class="preset-sub">Polar Solvent</span>
-                    </button>
-                    <button class="preset-card" data-preset="Crambin (Protein)" onclick="loadPreset('Crambin (Protein)')">
-                        <div class="preset-top">
-                            <span class="preset-name">Crambin</span>
-                            <span class="preset-formula">1CRN</span>
-                        </div>
-                        <span class="preset-sub">Plant Protein</span>
-                    </button>
+                <div class="btn-grid">
+                    <button class="ctrl-btn preset-btn" data-preset="Aspirin" onclick="loadPreset('Aspirin')">Aspirin</button>
+                    <button class="ctrl-btn preset-btn" data-preset="Caffeine" onclick="loadPreset('Caffeine')">Caffeine</button>
+                    <button class="ctrl-btn preset-btn" data-preset="Benzene" onclick="loadPreset('Benzene')">Benzene</button>
+                    <button class="ctrl-btn preset-btn" data-preset="Ethanol" onclick="loadPreset('Ethanol')">Ethanol</button>
+                    <button class="ctrl-btn preset-btn active" data-preset="Water" onclick="loadPreset('Water')">Water</button>
+                    <button class="ctrl-btn preset-btn" data-preset="Crambin (Protein)" onclick="loadPreset('Crambin (Protein)')">Crambin (Protein)</button>
                 </div>
 
                 <hr class="divider">
@@ -939,7 +483,7 @@
                         onclick="applyStyle('spacefill', 'select all; cartoon off; wireframe off; spacefill 100%;')">Spacefill</button>
                     <button class="ctrl-btn style-btn" data-style="wireframe"
                         onclick="applyStyle('wireframe', 'select all; cartoon off; spacefill off; wireframe 0.08;')">Wireframe</button>
-                    <button class="ctrl-btn style-btn" data-style="cartoon" title="Only for proteins/PDB models"
+                    <button class="ctrl-btn style-btn" data-style="cartoon"
                         onclick="applyStyle('cartoon', 'select all; wireframe off; spacefill off; cartoon only; color structure;')">Cartoons (Proteins)</button>
                 </div>
 
@@ -948,23 +492,15 @@
                 <div class="section-title">Coloring &amp; Surface</div>
                 <div class="btn-grid">
                     <button class="ctrl-btn color-btn active" data-color="cpk"
-                        onclick="applyColor('cpk', 'CPK Elements', 'select all; color cpk; color bonds cpk;', false)">
-                        <span class="swatch" style="background: #a1a1aa;"></span>CPK Elements
-                    </button>
+                        onclick="applyColor('cpk', 'CPK Elements', 'select all; color cpk; color bonds cpk;', false)">CPK Elements</button>
                     <button class="ctrl-btn color-btn" data-color="polarity"
-                        onclick="applyColor('polarity', 'Polarity / Charge', 'calculate partialcharge; select all; color partialcharge;', true)">
-                        <span class="swatch" style="background: #ef4444;"></span>Polarity / Charge
-                    </button>
-                    <button class="ctrl-btn color-btn" data-color="monochrome"
-                        onclick="applyColor('monochrome', 'Monochrome', 'select all; color atoms [xe4e4e7]; color bonds [x71717a];', false)">
-                        <span class="swatch" style="background: #e4e4e7;"></span>Monochrome
-                    </button>
+                        onclick="applyColor('polarity', 'Polarity / Charge', 'calculate partialcharge; select all; color partialcharge;', true)">Polarity / Charge</button>
+                    <button class="ctrl-btn color-btn" data-color="cyan"
+                        onclick="applyColor('cyan', 'Cyan Monochrome', 'select all; color atoms cyan; color bonds gray;', false)">Cyan Monochrome</button>
                     <button class="ctrl-btn color-btn" data-color="mep"
-                        onclick="applyColor('mep', 'MEP Surface', 'calculate partialcharge; isosurface vdw map mep; color isosurface translucent 0.4;', true)">
-                        <span class="swatch" style="background: #3b82f6;"></span>MEP Surface
-                    </button>
+                        onclick="applyColor('mep', 'MEP Surface', 'calculate partialcharge; isosurface vdw map mep; color isosurface translucent 0.4;', true)">MEP Surface</button>
                     <button class="ctrl-btn"
-                        onclick="Jmol.script(myJmol, 'isosurface off;'); setStatus('Surface cleared', '#a1a1aa');">Surface Off</button>
+                        onclick="Jmol.script(myJmol, 'isosurface off;')">Surface Off</button>
                 </div>
             </aside>
         </main>
